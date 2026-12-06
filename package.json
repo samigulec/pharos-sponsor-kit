@@ -1,0 +1,47 @@
+{
+  "name": "pharos-sponsor-kit",
+  "version": "1.0.0",
+  "description": "Pharos Atlantic Testnet native 0x53 sponsored transaction SDK, Preflight Guard, Receipt Fee-Attribution Auditor, SponsorRegistry Pool Monitor, and reproducible boundary verification harness.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "pharos-guard": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "compile:contracts": "node scripts/compile-contracts.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "guard": "tsx src/cli.ts",
+    "monitor": "tsx src/cli.ts monitor",
+    "verify:spec": "tsx src/cli.ts verify-spec",
+    "snapshot": "tsx src/cli.ts snapshot",
+    "verify:warmup": "tsx src/cli.ts warmup",
+    "verify:a": "tsx src/cli.ts verify-a",
+    "verify:b": "tsx src/cli.ts verify-b",
+    "verify:c": "tsx src/cli.ts verify-c",
+    "report": "tsx src/cli.ts report"
+  },
+  "keywords": [
+    "pharos",
+    "gasless",
+    "0x53",
+    "sponsored-transactions",
+    "willPay",
+    "preflight-guard",
+    "fee-attribution"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "viem": "^2.45.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.3",
+    "solc": "^0.8.30",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "2.1.9"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "capturedAt": "2026-12-06T21:45:05.091Z",
+  "label": "pre_launch_atlantic",
+  "chainId": "688689",
+  "blockNumber": "34085991",
+  "baseFeePerGasWei": "1000000000",
+  "sponsors": [
+    {
+      "label": "WarmupSponsor (FaucetSponsor)",
+      "sponsor": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+      "kind": "CONTRACT",
+      "vault": {
+        "registryAddress": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+        "registryPaused": false,
+        "payer": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+        "lockedBalance": "999999158179000000000",
+        "withdrawPendingAmount": "0",
+        "withdrawUnlockTime": "0",
+        "blockTag": "latest"
+      },
+      "erc165": {
+        "hasCode": true,
+        "erc165Supported": false,
+        "invalidIdRejected": false,
+        "isponsorSupported": false,
+        "compliant": false,
+        "details": [
+          "Probe 1 supportsInterface(0x01ffc9a7) == true: FAIL (execution reverted: )",
+          "Probe 2 supportsInterface(0xffffffff) == false: FAIL (execution reverted: )",
+          "Probe 3 supportsInterface(0x1e0cf379) == true: FAIL (execution reverted: )"
+        ]
+      },
+      "status": "HEALTHY",
+      "alerts": [
+        "Contract sponsor does not pass all 3 SponsorRegistry ERC-165 probes (new top-ups require ERC-165 compliance under the Pharos 0x53 EIP)."
+      ]
+    },
+    {
+      "label": "CoreSponsor (TargetedSponsor)",
+      "sponsor": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
+      "kind": "CONTRACT",
+      "vault": {
+        "registryAddress": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+        "registryPaused": false,
+        "payer": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
+        "lockedBalance": "999999963950000000000",
+        "withdrawPendingAmount": "0",
+        "withdrawUnlockTime": "0",
+        "blockTag": "latest"
+      },
+      "erc165": {
+        "hasCode": true,
+        "erc165Supported": false,
+        "invalidIdRejected": false,
+        "isponsorSupported": false,
+        "compliant": false,
+        "details": [
+          "Probe 1 supportsInterface(0x01ffc9a7) == true: FAIL (execution reverted: )",
+          "Probe 2 supportsInterface(0xffffffff) == false: FAIL (execution reverted: )",
+          "Probe 3 supportsInterface(0x1e0cf379) == true: FAIL (execution reverted: )"
+        ]
+      },
+      "status": "HEALTHY",
+      "alerts": [
+        "Contract sponsor does not pass all 3 SponsorRegistry ERC-165 probes (new top-ups require ERC-165 compliance under the Pharos 0x53 EIP)."
+      ]
+    }
+  ],
+  "accounts": []
+}
