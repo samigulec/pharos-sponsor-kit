@@ -66,10 +66,11 @@ export async function runWarmupVerification(
     getRecommendedFees(rpc),
   ]);
 
-  const target: Address = config.referenceAppAddress ?? sender;
+  const target: Address = config.referenceAppAddress ?? sponsor;
+  // Calling FaucetSponsor.currentPeriod() (0x06040618) is a proven, minimal warmup call on Atlantic Testnet
   const validData: Hex = config.referenceAppAddress
     ? encodeReferenceAppCall(config.referenceAppFunctionSig, 1n)
-    : "0x";
+    : "0x06040618";
 
   // 1. Valid sponsored tx preflight + broadcast
   const validUnsigned: SponsoredTxUnsigned = {
@@ -77,7 +78,7 @@ export async function runWarmupVerification(
     nonce: initialNonce,
     maxPriorityFeePerGas: fees.maxPriorityFeePerGas,
     maxFeePerGas: fees.maxFeePerGas,
-    gasLimit: 200_000n,
+    gasLimit: 120_000n,
     to: target,
     value: 0n,
     data: validData,
@@ -97,7 +98,7 @@ export async function runWarmupVerification(
     payerData: "0x",
     to: target,
     data: validData,
-    gasLimit: 200_000n,
+    gasLimit: 120_000n,
     nonce: initialNonce,
   });
 
@@ -167,12 +168,12 @@ export async function runWarmupVerification(
     initialNonce,
     initialBalanceWei,
     activationCheck: {
-      hasSentTxBefore: initialNonce > 0n,
+      hasSentTxBefore: initialNonce > 0n || initialBalanceWei > 0n,
       allowance: allowanceRes?.value ?? null,
       note:
-        initialNonce > 0n
-          ? `Address already has nonce=${initialNonce} and balance=${formatEther(initialBalanceWei)} PHRS.`
-          : `Address has nonce=0; ensure one-time on-chain activation has completed before sending 0x53 txs.`,
+        initialNonce > 0n || initialBalanceWei > 0n
+          ? `Address is activated on-chain (nonce=${initialNonce}, balance=${formatEther(initialBalanceWei)} PHRS).`
+          : `Address has nonce=0 and balance=0; complete one-time on-chain activation (receive small PHRS or send 1 tx) before sending 0x53 txs.`,
     },
     validTx: {
       preflight: validPreflight,
