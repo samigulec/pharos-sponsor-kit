@@ -34,6 +34,9 @@ export interface TxFeeAttribution {
   vaultLockedAfterWei: bigint | null;
   /** Total block-level SponsorRegistry locked-balance reduction for this payer in this block. */
   vaultBlockDebitWei: bigint | null;
+  /** Logs emitted by the payer contract (authorization frame) vs execution body. */
+  payerLogCount: number;
+  bodyLogCount: number;
   /** True when sender paid 0 gas on a 0x53 tx OR sender paid >= feeOwed on a direct tx. */
   reconciled: boolean;
   explanation: string;
@@ -117,6 +120,8 @@ export async function auditTransactionFee(
       vaultLockedBeforeWei: null,
       vaultLockedAfterWei: null,
       vaultBlockDebitWei: null,
+      payerLogCount: 0,
+      bodyLogCount: 0,
       reconciled: false,
       explanation: "Transaction or receipt not yet confirmed on-chain.",
     };
@@ -132,7 +137,12 @@ async function reconcileConfirmedTx(
   options: { registryAddress: Address; knownPayer?: Address }
 ): Promise<TxFeeAttribution> {
   const sponsored = isSponsoredType(tx.type) || isSponsoredType(receipt.type);
-  const payer = sponsored ? tx.payer ?? options.knownPayer ?? null : null;
+  const payer = sponsored ? tx.payer ?? receipt.payer ?? options.knownPayer ?? null : null;
+  const payerLogCount =
+    sponsored && payer
+      ? receipt.logs.filter((l) => l.address.toLowerCase() === payer.toLowerCase()).length
+      : 0;
+  const bodyLogCount = receipt.logs.length - payerLogCount;
   const feeOwedWei = receipt.gasUsed * receipt.effectiveGasPrice;
   const prevBlock = receipt.blockNumber > 0n ? receipt.blockNumber - 1n : 0n;
 
@@ -206,6 +216,8 @@ async function reconcileConfirmedTx(
       vaultLockedBeforeWei,
       vaultLockedAfterWei,
       vaultBlockDebitWei,
+      payerLogCount,
+      bodyLogCount,
       reconciled,
       explanation: `${baseDesc}${settlementNote}`,
     };
@@ -237,6 +249,8 @@ async function reconcileConfirmedTx(
     vaultLockedBeforeWei: null,
     vaultLockedAfterWei: null,
     vaultBlockDebitWei: null,
+    payerLogCount: 0,
+    bodyLogCount: receipt.logs.length,
     reconciled,
     explanation: `Self-paid direct transaction (type ${receipt.type || tx.type}, status=${receipt.status}). Sender EOA ${tx.from} directly paid ${formatEther(feeOwedWei)} PHRS gas (observed EOA gas delta: ${formatEther(senderPaidGasWei)} PHRS).`,
   };

@@ -13,6 +13,8 @@ import {
 import { runPreflightGuard } from "./preflight.js";
 import { auditTransactionFee, reconcileBlockSettlements } from "./auditor.js";
 import { formatPoolMonitorMarkdown, inspectSponsorPool } from "./monitor.js";
+import { auditSponsorContract } from "./sponsorVerify.js";
+import { runDoctor } from "./verify/doctor.js";
 import { captureSnapshot } from "./verify/snapshot.js";
 import { runWarmupVerification } from "./verify/warmup.js";
 import { runBoundaryA } from "./verify/boundaryA.js";
@@ -39,8 +41,11 @@ Usage:
 
 Commands:
   verify-spec                         Verify 0x53 codec & ECDSA recovery against the official Pharos EIP test vector
+  doctor [--json]                     Zero-cost pre-run diagnostics (RPC, sponsors, reference app, A/B/C accounts)
+  verify-sponsor <addr> [--json]      Audit any sponsor contract (EIP-1967 proxy, 0x1e0cf379, 3 ERC-165 probes, willPay, vault)
   decode <rawTxHex>                   Decode a 14-field 0x53 transaction and recover sender / EOA payer
-  monitor [--sponsor <addr>] [--json] Monitor SponsorRegistry vault balances, pending withdrawals, and ERC-165 health
+  monitor [--sponsor <addr>] [--watch <sec>] [--json]
+                                      Monitor SponsorRegistry vault balances, pending withdrawals, and ERC-165 health
   preflight --sender <addr> --payer <addr> --to <addr> --data <hex> [--gas <n>] [--value <wei>] [--payer-data <hex>] [--json]
                                       Run full preflight guard (vault + willPay + body revert + gas sizing) before broadcast
   audit <txHash...> [--payer <addr>] [--json]
@@ -113,6 +118,45 @@ async function main(): Promise<void> {
       await cmdVerifySpec();
       return;
 
+    case "doctor": {
+      const report = await runDoctor(rpc, config);
+      if (asJson) {
+        console.log(JSON.stringify(report, bigIntReplacer, 2));
+      } else {
+        console.log(
+          `Pharos Pre-Run Doctor (${report.checkedAt}) — Ready for live verification: ${report.readyForLiveVerification ? "YES" : "NO"}\n`
+        );
+        for (const c of report.checks) {
+          console.log(`  [${c.status}] ${c.name}: ${c.detail}`);
+        }
+      }
+      if (report.checks.some((c) => c.status === "FAIL")) process.exitCode = 1;
+      return;
+    }
+
+    case "verify-sponsor": {
+      const sponsorAddr = (args[1] && !args[1].startsWith("--") ? args[1] : config.coreSponsorAddress) as Address;
+      const audit = await auditSponsorContract(rpc, sponsorAddr, {
+        registryAddress: config.sponsorRegistryAddress,
+        chainId: BigInt(config.chainId),
+      });
+      if (asJson) {
+        console.log(JSON.stringify(audit, bigIntReplacer, 2));
+      } else {
+        console.log(`Sponsor Audit: ${audit.sponsor} (${audit.kind})`);
+        if (audit.isEip1967Proxy) {
+          console.log(`  EIP-1967 Proxy -> Implementation: ${audit.implementationAddress}`);
+        }
+        console.log(`  Deposit Ready (ERC-165): ${audit.depositReady ? "YES" : "NO (LEGACY/WARN)"}`);
+        console.log(`  Sponsorship Ready:       ${audit.sponsorshipReady ? "YES" : "NO"}\n`);
+        for (const c of audit.checks) {
+          console.log(`  [${c.status}] ${c.code}: ${c.message}`);
+        }
+      }
+      if (!audit.sponsorshipReady) process.exitCode = 2;
+      return;
+    }
+
     case "decode": {
       const rawTx = args[1] as Hex | undefined;
       if (!rawTx) throw new Error("Provide a raw 0x53 transaction hex string.");
@@ -142,6 +186,8 @@ async function main(): Promise<void> {
 
     case "monitor": {
       const customSponsor = getFlag(args, "--sponsor") as Address | undefined;
+      const watchSecRaw = getFlag(args, "--watch");
+      const watchSec = watchSecRaw ? Math.max(2, Number(watchSecRaw)) : 0;
       const targets: Array<{ label: string; address: Address }> = customSponsor
         ? [{ label: "CustomSponsor", address: customSponsor }]
         : [
@@ -152,24 +198,50 @@ async function main(): Promise<void> {
               : []),
           ];
 
-      const [blockNumber, results] = await Promise.all([
-        rpc.getBlockNumber(),
-        Promise.all(
-          targets.map((t) =>
-            inspectSponsorPool(rpc, t.address, t.label, {
-              registryAddress: config.sponsorRegistryAddress,
-              blockMaxTxCount: config.guardBlockMaxTxCount,
-              blockMaxGasLimit: config.guardBlockMaxGasLimit,
-              warnHeadroomRatio: config.guardWaterLevelWarnRatio,
-            })
-          )
-        ),
-      ]);
+      const prevBalances = new Map<string, bigint>();
+      const runOnce = async () => {
+        const [blockNumber, results] = await Promise.all([
+          rpc.getBlockNumber(),
+          Promise.all(
+            targets.map((t) =>
+              inspectSponsorPool(rpc, t.address, t.label, {
+                registryAddress: config.sponsorRegistryAddress,
+                blockMaxTxCount: config.guardBlockMaxTxCount,
+                blockMaxGasLimit: config.guardBlockMaxGasLimit,
+                warnHeadroomRatio: config.guardWaterLevelWarnRatio,
+              })
+            )
+          ),
+        ]);
 
-      if (asJson) {
-        console.log(JSON.stringify({ blockNumber, results }, bigIntReplacer, 2));
-      } else {
-        console.log(formatPoolMonitorMarkdown(results, blockNumber));
+        if (asJson) {
+          console.log(JSON.stringify({ timestamp: new Date().toISOString(), blockNumber, results }, bigIntReplacer, watchSec > 0 ? 0 : 2));
+        } else {
+          if (watchSec > 0) console.log(`\n--- Poll @ ${new Date().toISOString()} ---`);
+          console.log(formatPoolMonitorMarkdown(results, blockNumber));
+          for (const r of results) {
+            const key = r.sponsor.toLowerCase();
+            const prev = prevBalances.get(key);
+            if (prev !== undefined && prev !== r.vault.lockedBalance) {
+              const diff = r.vault.lockedBalance - prev;
+              const sign = diff >= 0n ? "+" : "";
+              console.log(`  Delta [${r.label}]: ${sign}${formatEther(diff)} PHRS since previous poll`);
+            }
+            prevBalances.set(key, r.vault.lockedBalance);
+          }
+        }
+        const critical = results.some((r) =>
+          ["REGISTRY_PAUSED", "WITHDRAW_PENDING", "BELOW_WATER_LEVEL", "EMPTY"].includes(r.status)
+        );
+        if (critical && watchSec === 0) process.exitCode = 2;
+      };
+
+      await runOnce();
+      if (watchSec > 0) {
+        for (;;) {
+          await new Promise((resolve) => setTimeout(resolve, watchSec * 1000));
+          await runOnce();
+        }
       }
       return;
     }
@@ -264,6 +336,7 @@ async function main(): Promise<void> {
           console.log(`  Fee Owed:    ${formatEther(a.feeOwedWei)} PHRS (${a.gasUsed} gas @ ${a.effectiveGasPriceWei} wei)`);
           console.log(`  Sender Gas:  ${a.senderPaidGasWei !== null ? formatEther(a.senderPaidGasWei) : "N/A"} PHRS`);
           console.log(`  Vault Debit: ${a.vaultBlockDebitWei !== null ? formatEther(a.vaultBlockDebitWei) : "N/A"} PHRS`);
+          console.log(`  Logs:        ${a.payerLogCount} payer auth log(s), ${a.bodyLogCount} body log(s)`);
           console.log(`  Reconciled:  ${a.reconciled ? "YES" : "NO"}`);
           console.log(`  Summary:     ${a.explanation}`);
         }

@@ -30,7 +30,7 @@ const input = {
     optimizer: { enabled: true, runs: 200 },
     outputSelection: {
       "*": {
-        "*": ["abi", "evm.bytecode.object", "evm.methodIdentifiers"],
+        "*": ["abi", "evm.bytecode.object", "evm.deployedBytecode.object", "evm.methodIdentifiers"],
       },
     },
   },
@@ -63,6 +63,7 @@ for (const [fileName, contracts] of Object.entries(output.contracts ?? {})) {
           sourceName: fileName,
           abi: artifact.abi,
           bytecode: `0x${artifact.evm?.bytecode?.object ?? ""}`,
+          deployedBytecode: `0x${artifact.evm?.deployedBytecode?.object ?? ""}`,
           methodIdentifiers: artifact.evm?.methodIdentifiers ?? {},
         },
         null,

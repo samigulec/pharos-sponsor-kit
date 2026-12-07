@@ -46,17 +46,27 @@ npm run verify:spec
 npm run build
 ```
 
-### 2. Inspect Live Atlantic Testnet Sponsor Pools (Read-Only)
+### 2. Inspect Live Atlantic Testnet Sponsor Pools & Contracts (Read-Only)
 
 No private keys required:
 
 ```bash
+# Check SponsorRegistry vault balances, pending withdrawals, and ERC-165 health
 npm run monitor
+
+# Continuous polling mode (prints balance deltas every 15s)
+npm run guard -- monitor --watch 15
+
+# Audit any sponsor contract (EIP-1967 proxy resolution, 0x1e0cf379, 3 ERC-165 probes, willPay dry-run, vault)
+npm run guard -- verify-sponsor 0x78e4F60a08118F57b63f063bAC296cC38a4adA66
+
+# Run live read-only Atlantic Testnet integration tests (audits a real confirmed 0x53 tx to the exact wei)
+npm run test:live
 ```
 
 This queries live Atlantic Testnet (`Chain ID 688689`) `SponsorRegistry` (`0x6971878d08a820dcd2ac83a879752788ade4f6c5`) for both `FaucetSponsor` (`0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356`) and `TargetedSponsor` (`0x78e4F60a08118F57b63f063bAC296cC38a4adA66`).
 
-### 3. Configure Challenge Accounts
+### 3. Configure Challenge Accounts (or Self-Deploy)
 
 Copy `.env.example` to `.env` (never commit `.env` or private keys):
 
@@ -64,7 +74,21 @@ Copy `.env.example` to `.env` (never commit `.env` or private keys):
 cp .env.example .env
 ```
 
-Set your dedicated ZAN/Alchemy Atlantic RPC URL (recommended over the rate-limited public RPC), `REFERENCE_APP_ADDRESS`, `MICRO_POOL_SPONSOR_ADDRESS` (for Bonus C), and assigned `ACCOUNT_A_PRIVATE_KEY`, `ACCOUNT_B_PRIVATE_KEY`, `ACCOUNT_C_PRIVATE_KEY`.
+Set your dedicated Alchemy/ZAN Atlantic RPC URL (recommended over the rate-limited public RPC), `REFERENCE_APP_ADDRESS`, `MICRO_POOL_SPONSOR_ADDRESS` (for Bonus C), and assigned `ACCOUNT_A_PRIVATE_KEY`, `ACCOUNT_B_PRIVATE_KEY`, `ACCOUNT_C_PRIVATE_KEY`.
+
+**Zero-cost pre-run diagnostics (recommended before spending any fixed A/B quota):**
+
+```bash
+npm run doctor
+```
+
+**Independent reproduction without assigned challenge accounts:**
+
+```bash
+npm run deploy:self
+```
+
+This deploys `ReferenceCounter` and `GuardedPolicySponsor` (`ISponsor` `0x1e0cf379` + `IERC165`) and prints ready-to-use `.env` overrides.
 
 ---
 

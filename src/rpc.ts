@@ -75,6 +75,8 @@ export interface RpcReceipt {
   type: Hex;
   from: Address;
   to: Address | null;
+  /** Optional payer field exposed by Pharos Atlantic RPC receipts for 0x53 txs. */
+  payer?: Address;
   blockNumber: bigint;
   blockHash: Hex;
   transactionIndex: number;
@@ -149,6 +151,7 @@ export interface PharosRpcClientLike {
   getBalance(address: Address, blockTag?: bigint | "latest"): Promise<bigint>;
   getTransactionCount(address: Address, blockTag?: bigint | "latest" | "pending"): Promise<bigint>;
   getCode(address: Address, blockTag?: bigint | "latest"): Promise<Hex>;
+  getStorageAt?(address: Address, slot: Hex, blockTag?: bigint | "latest"): Promise<Hex>;
   getGasPrice(): Promise<bigint>;
   getMaxPriorityFeePerGas(): Promise<bigint>;
   call(
@@ -283,6 +286,14 @@ export class PharosRpcClient implements PharosRpcClientLike {
     return this.request<Hex>("eth_getCode", [address, formatBlockTag(blockTag)]);
   }
 
+  async getStorageAt(
+    address: Address,
+    slot: Hex,
+    blockTag: bigint | "latest" = "latest"
+  ): Promise<Hex> {
+    return this.request<Hex>("eth_getStorageAt", [address, slot, formatBlockTag(blockTag)]);
+  }
+
   async getGasPrice(): Promise<bigint> {
     const hex = await this.request<Hex>("eth_gasPrice");
     return hexToBigInt(hex);
@@ -377,11 +388,13 @@ export class PharosRpcClient implements PharosRpcClientLike {
     ]);
     if (!raw) return null;
     const logsRaw = (raw.logs as Array<Record<string, unknown>>) ?? [];
+    const payerRaw = (raw.payer ?? raw.sponsor ?? raw.feePayer) as string | undefined;
     return {
       transactionHash: raw.transactionHash as Hex,
       type: (raw.type as Hex) ?? "0x0",
       from: getAddress(raw.from as string),
       to: raw.to ? getAddress(raw.to as string) : null,
+      payer: payerRaw ? getAddress(payerRaw) : undefined,
       blockNumber: hexToBigInt(raw.blockNumber as Hex),
       blockHash: raw.blockHash as Hex,
       transactionIndex: Number(hexToBigInt(raw.transactionIndex as Hex)),

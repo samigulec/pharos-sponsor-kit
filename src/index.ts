@@ -4,6 +4,8 @@ export * from "./rpc.js";
 export * from "./preflight.js";
 export * from "./auditor.js";
 export * from "./monitor.js";
+export * from "./sponsorVerify.js";
+export * from "./verify/doctor.js";
 export * from "./verify/snapshot.js";
 export * from "./verify/warmup.js";
 export * from "./verify/boundaryA.js";
