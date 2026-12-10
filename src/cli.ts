@@ -337,6 +337,13 @@ async function main(): Promise<void> {
           console.log(`  Sender Gas:  ${a.senderPaidGasWei !== null ? formatEther(a.senderPaidGasWei) : "N/A"} PHRS`);
           console.log(`  Vault Debit: ${a.vaultBlockDebitWei !== null ? formatEther(a.vaultBlockDebitWei) : "N/A"} PHRS`);
           console.log(`  Logs:        ${a.payerLogCount} payer auth log(s), ${a.bodyLogCount} body log(s)`);
+          for (const al of a.authorizationLogs) {
+            if (al.kind === "FAUCET_SPONSOR_ALLOWANCE") {
+              console.log(
+                `    AuthLog[${al.logIndex}]: FaucetSponsor period=${al.period} spentBefore=${formatEther(al.spentBeforeWei ?? 0n)} reserved=${formatEther(al.reservedCostWei ?? 0n)} remaining=${formatEther(al.remainingAllowanceWei ?? 0n)} PHRS`
+              );
+            }
+          }
           console.log(`  Reconciled:  ${a.reconciled ? "YES" : "NO"}`);
           console.log(`  Summary:     ${a.explanation}`);
         }

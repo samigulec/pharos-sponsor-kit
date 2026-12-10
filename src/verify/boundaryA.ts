@@ -1,7 +1,7 @@
 import { encodeAbiParameters, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { explorerTxUrl, type PharosConfig } from "../config.js";
-import type { PharosRpcClient } from "../rpc.js";
+import type { PharosRpcClientLike } from "../rpc.js";
 import { runPreflightGuard, type PreflightReport } from "../preflight.js";
 import { auditTransactionFee, type TxFeeAttribution } from "../auditor.js";
 import { captureSnapshot, type FullSnapshot } from "./snapshot.js";
@@ -47,9 +47,11 @@ export interface BoundaryAReport {
  * - Control: Account B executes a clean, valid sponsored tx showing legitimate quota remains usable.
  */
 export async function runBoundaryA(
-  rpc: PharosRpcClient,
-  config: PharosConfig
-): Promise<{ report: BoundaryAReport; artifactPath: string }> {
+  rpc: PharosRpcClientLike,
+  config: PharosConfig,
+  options?: { saveArtifacts?: boolean }
+): Promise<{ report: BoundaryAReport; artifactPath?: string }> {
+  const save = options?.saveArtifacts ?? true;
   const keyA = requireEnvKey(config.accountAPrivateKey, "ACCOUNT_A_PRIVATE_KEY");
   const keyB = requireEnvKey(config.accountBPrivateKey, "ACCOUNT_B_PRIVATE_KEY");
   const keyC = requireEnvKey(config.accountCPrivateKey, "ACCOUNT_C_PRIVATE_KEY");
@@ -60,7 +62,7 @@ export async function runBoundaryA(
   const addrB = privateKeyToAccount(keyB).address;
   const addrC = privateKeyToAccount(keyC).address;
 
-  const { snapshot: snapshotBefore } = await captureSnapshot(rpc, config, "boundary_a_before", true);
+  const { snapshot: snapshotBefore } = await captureSnapshot(rpc, config, "boundary_a_before", save);
   const fees = await getRecommendedFees(rpc);
   const validCalldata = encodeReferenceAppCall(config.referenceAppFunctionSig, 1n);
 
@@ -207,7 +209,7 @@ export async function runBoundaryA(
     expectedBlocked: false,
   });
 
-  const { snapshot: snapshotAfter } = await captureSnapshot(rpc, config, "boundary_a_after", true);
+  const { snapshot: snapshotAfter } = await captureSnapshot(rpc, config, "boundary_a_after", save);
   const report: BoundaryAReport = {
     executedAt: new Date().toISOString(),
     sponsor,
@@ -218,6 +220,6 @@ export async function runBoundaryA(
     allPassed: cases.every((c) => c.passed),
   };
 
-  const artifactPath = writeJsonArtifact("artifacts/boundary-a.json", report);
+  const artifactPath = save ? writeJsonArtifact("artifacts/boundary-a.json", report) : undefined;
   return { report, artifactPath };
 }

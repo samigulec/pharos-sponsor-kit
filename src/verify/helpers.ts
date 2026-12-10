@@ -11,7 +11,7 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import type { PharosConfig } from "../config.js";
-import type { PharosRpcClient } from "../rpc.js";
+import type { PharosRpcClientLike } from "../rpc.js";
 import { signSponsoredTx, type SponsoredTxUnsigned } from "../tx0x53.js";
 
 export function bigIntReplacer(_key: string, value: unknown): unknown {
@@ -61,7 +61,7 @@ export function encodeReferenceAppCall(functionSig: string, argValue: bigint): H
   });
 }
 
-export async function getRecommendedFees(rpc: PharosRpcClient): Promise<{
+export async function getRecommendedFees(rpc: PharosRpcClientLike): Promise<{
   baseFeePerGas: bigint;
   maxPriorityFeePerGas: bigint;
   maxFeePerGas: bigint;
@@ -78,7 +78,7 @@ export async function getRecommendedFees(rpc: PharosRpcClient): Promise<{
 }
 
 export async function buildAndSendSponsoredTx(
-  rpc: PharosRpcClient,
+  rpc: PharosRpcClientLike,
   config: PharosConfig,
   params: {
     senderPrivateKey: Hex;

@@ -18,6 +18,7 @@
     "doctor": "tsx src/cli.ts doctor",
     "monitor": "tsx src/cli.ts monitor",
     "verify:spec": "tsx src/cli.ts verify-spec",
+    "import:pack": "tsx scripts/import-pack.ts",
     "deploy:self": "tsx scripts/deploy-self-test.ts",
     "snapshot": "tsx src/cli.ts snapshot",
     "verify:warmup": "tsx src/cli.ts warmup",

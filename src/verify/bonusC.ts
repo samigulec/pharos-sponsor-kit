@@ -1,7 +1,7 @@
 import type { Address, Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { explorerTxUrl, type PharosConfig } from "../config.js";
-import type { PharosRpcClient } from "../rpc.js";
+import type { PharosRpcClientLike } from "../rpc.js";
 import { auditTransactionFee, type TxFeeAttribution } from "../auditor.js";
 import { signSponsoredTx } from "../tx0x53.js";
 import {
@@ -49,9 +49,11 @@ export interface BonusCReport {
  * receipts (blockNumber, transactionIndex), and verifies at most one request is approved.
  */
 export async function runBonusC(
-  rpc: PharosRpcClient,
-  config: PharosConfig
-): Promise<{ report: BonusCReport; artifactPath: string }> {
+  rpc: PharosRpcClientLike,
+  config: PharosConfig,
+  options?: { saveArtifacts?: boolean }
+): Promise<{ report: BonusCReport; artifactPath?: string }> {
+  const save = options?.saveArtifacts ?? true;
   const keyA = requireEnvKey(config.accountAPrivateKey, "ACCOUNT_A_PRIVATE_KEY");
   const keyB = requireEnvKey(config.accountBPrivateKey, "ACCOUNT_B_PRIVATE_KEY");
   const refApp = requireEnvAddress(config.referenceAppAddress, "REFERENCE_APP_ADDRESS");
@@ -190,6 +192,6 @@ export async function runBonusC(
     atMostOneApproved: approvedCount <= 1,
   };
 
-  const artifactPath = writeJsonArtifact("artifacts/bonus-c.json", report);
+  const artifactPath = save ? writeJsonArtifact("artifacts/bonus-c.json", report) : undefined;
   return { report, artifactPath };
 }

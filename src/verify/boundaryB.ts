@@ -1,7 +1,7 @@
 import type { Address, Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { explorerTxUrl, type PharosConfig } from "../config.js";
-import type { PharosRpcClient } from "../rpc.js";
+import type { PharosRpcClientLike } from "../rpc.js";
 import { runPreflightGuard, type PreflightReport } from "../preflight.js";
 import {
   auditTransactionFee,
@@ -55,9 +55,15 @@ export interface BoundaryBReport {
  * 5. Account B clean control sponsored tx (`submit(9)`) -> Proves Account B's reserved quota remains intact.
  */
 export async function runBoundaryB(
-  rpc: PharosRpcClient,
-  config: PharosConfig
-): Promise<{ report: BoundaryBReport; artifactPath: string }> {
+  rpc: PharosRpcClientLike,
+  config: PharosConfig,
+  options?: {
+    saveArtifacts?: boolean;
+    sendDirectTx?: typeof sendSelfPaidDirectTx;
+  }
+): Promise<{ report: BoundaryBReport; artifactPath?: string }> {
+  const save = options?.saveArtifacts ?? true;
+  const directSender = options?.sendDirectTx ?? sendSelfPaidDirectTx;
   const keyA = requireEnvKey(config.accountAPrivateKey, "ACCOUNT_A_PRIVATE_KEY");
   const keyB = requireEnvKey(config.accountBPrivateKey, "ACCOUNT_B_PRIVATE_KEY");
   const keyC = requireEnvKey(config.accountCPrivateKey, "ACCOUNT_C_PRIVATE_KEY");
@@ -68,7 +74,7 @@ export async function runBoundaryB(
   const addrB = privateKeyToAccount(keyB).address;
   const addrC = privateKeyToAccount(keyC).address;
 
-  const { snapshot: snapshotBefore } = await captureSnapshot(rpc, config, "boundary_b_before", true);
+  const { snapshot: snapshotBefore } = await captureSnapshot(rpc, config, "boundary_b_before", save);
   const fees = await getRecommendedFees(rpc);
   const steps: BoundaryBStep[] = [];
   const audits: TxFeeAttribution[] = [];
@@ -206,7 +212,7 @@ export async function runBoundaryB(
     );
     const willPayCalldata = encodeWillPayCalldata(ctx);
     try {
-      const txHash = await sendSelfPaidDirectTx(config, keyA, {
+      const txHash = await directSender(config, keyA, {
         to: sponsor,
         data: willPayCalldata,
         gas: 200_000n,
@@ -335,7 +341,7 @@ export async function runBoundaryB(
   }
 
   const blockSettlements = reconcileBlockSettlements(audits);
-  const { snapshot: snapshotAfter } = await captureSnapshot(rpc, config, "boundary_b_after", true);
+  const { snapshot: snapshotAfter } = await captureSnapshot(rpc, config, "boundary_b_after", save);
 
   const report: BoundaryBReport = {
     executedAt: new Date().toISOString(),
@@ -348,6 +354,6 @@ export async function runBoundaryB(
     allPassed: steps.every((s) => s.passed),
   };
 
-  const artifactPath = writeJsonArtifact("artifacts/boundary-b.json", report);
+  const artifactPath = save ? writeJsonArtifact("artifacts/boundary-b.json", report) : undefined;
   return { report, artifactPath };
 }

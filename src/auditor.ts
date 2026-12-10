@@ -1,5 +1,66 @@
-import { formatEther, type Address, type Hex } from "viem";
-import type { PharosRpcClientLike, RpcReceipt, RpcTransaction } from "./rpc.js";
+import { decodeAbiParameters, formatEther, getAddress, hexToBigInt, type Address, type Hex } from "viem";
+import type { PharosRpcClientLike, RpcLog, RpcReceipt, RpcTransaction } from "./rpc.js";
+
+/** Observed FaucetSponsor willPay authorization log topic0 on Pharos Atlantic Testnet. */
+export const FAUCET_SPONSOR_AUTH_TOPIC: Hex =
+  "0x7aeb3a6fc5527c1e9210b99d13a68b8456610b8d2d24aa64cf8ae060a911f372";
+
+export interface DecodedAuthLog {
+  contract: Address;
+  logIndex: number;
+  kind: "FAUCET_SPONSOR_ALLOWANCE" | "PAYER_CUSTOM_LOG";
+  sender?: Address;
+  period?: bigint;
+  spentBeforeWei?: bigint;
+  reservedCostWei?: bigint;
+  remainingAllowanceWei?: bigint;
+  topic0?: Hex;
+}
+
+export function decodePayerAuthLogs(logs: RpcLog[], payer: Address | null): DecodedAuthLog[] {
+  if (!payer) return [];
+  const target = payer.toLowerCase();
+  const out: DecodedAuthLog[] = [];
+  for (const log of logs) {
+    if (log.address.toLowerCase() !== target) continue;
+    const topic0 = log.topics[0]?.toLowerCase() as Hex | undefined;
+    if (
+      topic0 === FAUCET_SPONSOR_AUTH_TOPIC &&
+      log.topics.length >= 3 &&
+      log.data.length >= 194
+    ) {
+      try {
+        const sender = getAddress(`0x${log.topics[1].slice(26)}`);
+        const period = hexToBigInt(log.topics[2]);
+        const [spentBeforeWei, reservedCostWei, remainingAllowanceWei] = decodeAbiParameters(
+          [{ type: "uint256" }, { type: "uint256" }, { type: "uint256" }],
+          log.data
+        );
+        out.push({
+          contract: log.address,
+          logIndex: log.logIndex,
+          kind: "FAUCET_SPONSOR_ALLOWANCE",
+          sender,
+          period,
+          spentBeforeWei,
+          reservedCostWei,
+          remainingAllowanceWei,
+          topic0,
+        });
+        continue;
+      } catch {
+        // Fall through to generic payer log
+      }
+    }
+    out.push({
+      contract: log.address,
+      logIndex: log.logIndex,
+      kind: "PAYER_CUSTOM_LOG",
+      topic0,
+    });
+  }
+  return out;
+}
 
 export type FeeAttributionClass =
   | "SPONSORED_SUCCESS"
@@ -37,6 +98,7 @@ export interface TxFeeAttribution {
   /** Logs emitted by the payer contract (authorization frame) vs execution body. */
   payerLogCount: number;
   bodyLogCount: number;
+  authorizationLogs: DecodedAuthLog[];
   /** True when sender paid 0 gas on a 0x53 tx OR sender paid >= feeOwed on a direct tx. */
   reconciled: boolean;
   explanation: string;
@@ -122,6 +184,7 @@ export async function auditTransactionFee(
       vaultBlockDebitWei: null,
       payerLogCount: 0,
       bodyLogCount: 0,
+      authorizationLogs: [],
       reconciled: false,
       explanation: "Transaction or receipt not yet confirmed on-chain.",
     };
@@ -138,10 +201,8 @@ async function reconcileConfirmedTx(
 ): Promise<TxFeeAttribution> {
   const sponsored = isSponsoredType(tx.type) || isSponsoredType(receipt.type);
   const payer = sponsored ? tx.payer ?? receipt.payer ?? options.knownPayer ?? null : null;
-  const payerLogCount =
-    sponsored && payer
-      ? receipt.logs.filter((l) => l.address.toLowerCase() === payer.toLowerCase()).length
-      : 0;
+  const authorizationLogs = sponsored ? decodePayerAuthLogs(receipt.logs, payer) : [];
+  const payerLogCount = authorizationLogs.length;
   const bodyLogCount = receipt.logs.length - payerLogCount;
   const feeOwedWei = receipt.gasUsed * receipt.effectiveGasPrice;
   const prevBlock = receipt.blockNumber > 0n ? receipt.blockNumber - 1n : 0n;
@@ -218,6 +279,7 @@ async function reconcileConfirmedTx(
       vaultBlockDebitWei,
       payerLogCount,
       bodyLogCount,
+      authorizationLogs,
       reconciled,
       explanation: `${baseDesc}${settlementNote}`,
     };
@@ -251,6 +313,7 @@ async function reconcileConfirmedTx(
     vaultBlockDebitWei: null,
     payerLogCount: 0,
     bodyLogCount: receipt.logs.length,
+    authorizationLogs: [],
     reconciled,
     explanation: `Self-paid direct transaction (type ${receipt.type || tx.type}, status=${receipt.status}). Sender EOA ${tx.from} directly paid ${formatEther(feeOwedWei)} PHRS gas (observed EOA gas delta: ${formatEther(senderPaidGasWei)} PHRS).`,
   };

@@ -1,7 +1,7 @@
 import { formatEther, type Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import type { PharosConfig } from "../config.js";
-import type { PharosRpcClient } from "../rpc.js";
+import type { PharosRpcClientLike } from "../rpc.js";
 import { inspectSponsorPool, type SponsorPoolStatus } from "../monitor.js";
 import { writeJsonArtifact } from "./helpers.js";
 
@@ -26,7 +26,7 @@ export interface FullSnapshot {
 }
 
 export async function captureSnapshot(
-  rpc: PharosRpcClient,
+  rpc: PharosRpcClientLike,
   config: PharosConfig,
   label = "initial",
   save = true
