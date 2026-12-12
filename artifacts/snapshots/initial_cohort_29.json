@@ -1,0 +1,107 @@
+{
+  "capturedAt": "2026-12-12T22:13:59.341Z",
+  "label": "initial_cohort_29",
+  "chainId": "688689",
+  "blockNumber": "34523134",
+  "baseFeePerGasWei": "1000000000",
+  "sponsors": [
+    {
+      "label": "WarmupSponsor (FaucetSponsor)",
+      "sponsor": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+      "kind": "CONTRACT",
+      "vault": {
+        "registryAddress": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+        "registryPaused": false,
+        "payer": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+        "lockedBalance": "999958290180000000000",
+        "withdrawPendingAmount": "0",
+        "withdrawUnlockTime": "0",
+        "blockTag": "latest"
+      },
+      "erc165": {
+        "hasCode": true,
+        "erc165Supported": false,
+        "invalidIdRejected": false,
+        "isponsorSupported": false,
+        "compliant": false,
+        "details": [
+          "Probe 1 supportsInterface(0x01ffc9a7) == true: FAIL (execution reverted: )",
+          "Probe 2 supportsInterface(0xffffffff) == false: FAIL (execution reverted: )",
+          "Probe 3 supportsInterface(0x1e0cf379) == true: FAIL (execution reverted: )"
+        ]
+      },
+      "status": "HEALTHY",
+      "alerts": [
+        "Contract sponsor does not pass all 3 SponsorRegistry ERC-165 probes (new top-ups require ERC-165 compliance under the Pharos 0x53 EIP)."
+      ]
+    },
+    {
+      "label": "CoreSponsor (TargetedSponsor)",
+      "sponsor": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
+      "kind": "CONTRACT",
+      "vault": {
+        "registryAddress": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+        "registryPaused": false,
+        "payer": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
+        "lockedBalance": "999998729613000000000",
+        "withdrawPendingAmount": "0",
+        "withdrawUnlockTime": "0",
+        "blockTag": "latest"
+      },
+      "erc165": {
+        "hasCode": true,
+        "erc165Supported": false,
+        "invalidIdRejected": false,
+        "isponsorSupported": false,
+        "compliant": false,
+        "details": [
+          "Probe 1 supportsInterface(0x01ffc9a7) == true: FAIL (execution reverted: )",
+          "Probe 2 supportsInterface(0xffffffff) == false: FAIL (execution reverted: )",
+          "Probe 3 supportsInterface(0x1e0cf379) == true: FAIL (execution reverted: )"
+        ]
+      },
+      "status": "HEALTHY",
+      "alerts": [
+        "Contract sponsor does not pass all 3 SponsorRegistry ERC-165 probes (new top-ups require ERC-165 compliance under the Pharos 0x53 EIP)."
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "label": "Account A",
+      "address": "0xC8ADc73c066E6Ae4A43fB317CA64e9D6a4C9e7a9",
+      "balanceWei": "19979000000000000",
+      "balancePhrs": "0.019979",
+      "nonce": "1",
+      "codeSizeBytes": 0,
+      "quotas": {
+        "WarmupSponsor (FaucetSponsor)": null,
+        "CoreSponsor (TargetedSponsor)": null
+      }
+    },
+    {
+      "label": "Account B",
+      "address": "0x6342386A8B6e9D205885344c23c5411F2Afc4490",
+      "balanceWei": "19979000000000000",
+      "balancePhrs": "0.019979",
+      "nonce": "1",
+      "codeSizeBytes": 0,
+      "quotas": {
+        "WarmupSponsor (FaucetSponsor)": null,
+        "CoreSponsor (TargetedSponsor)": null
+      }
+    },
+    {
+      "label": "Account C",
+      "address": "0x564B4d3B9c2B3C1D67e055EF4136bbc96AaCC06a",
+      "balanceWei": "19979000000000000",
+      "balancePhrs": "0.019979",
+      "nonce": "1",
+      "codeSizeBytes": 0,
+      "quotas": {
+        "WarmupSponsor (FaucetSponsor)": null,
+        "CoreSponsor (TargetedSponsor)": null
+      }
+    }
+  ]
+}
