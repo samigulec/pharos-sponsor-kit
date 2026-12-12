@@ -78,7 +78,7 @@ export async function runWarmupVerification(
     nonce: initialNonce,
     maxPriorityFeePerGas: fees.maxPriorityFeePerGas,
     maxFeePerGas: fees.maxFeePerGas,
-    gasLimit: 120_000n,
+    gasLimit: 150_000n,
     to: target,
     value: 0n,
     data: validData,
@@ -98,7 +98,7 @@ export async function runWarmupVerification(
     payerData: "0x",
     to: target,
     data: validData,
-    gasLimit: 120_000n,
+    gasLimit: 150_000n,
     nonce: initialNonce,
   });
 
