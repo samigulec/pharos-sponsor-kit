@@ -161,7 +161,16 @@ describe("Preflight Guard", () => {
     expect(report.verdict).toBe("BLOCK");
     expect(report.checks.some((c) => c.code === "VAULT_WITHDRAWAL_PENDING")).toBe(true);
     expect(report.checks.some((c) => c.code === "SENDER_INSUFFICIENT_VALUE_BALANCE")).toBe(true);
+    expect(report.checks.some((c) => c.code === "SENDER_NOT_ACTIVATED")).toBe(true);
     expect(report.checks.some((c) => c.code === "GAS_LIMIT_UNDERSIZED")).toBe(true);
+  });
+
+  it("blocks gasLimit exceeding the 20M Atlantic protocol cap", async () => {
+    const report = await runPreflightGuard(makeMockRpc(), { ...baseTx, gasLimit: 25_000_000n }, SENDER, {
+      registryAddress: REGISTRY,
+    });
+    expect(report.verdict).toBe("BLOCK");
+    expect(report.checks.some((c) => c.code === "GAS_LIMIT_EXCEEDS_PROTOCOL_CAP")).toBe(true);
   });
 
   it("warns on inflated gas limits and computes overflow-safe water levels", async () => {

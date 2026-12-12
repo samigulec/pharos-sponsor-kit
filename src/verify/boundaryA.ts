@@ -179,17 +179,17 @@ export async function runBoundaryA(
     expectedBlocked: true,
   });
 
-  // A3: Account A sends unauthorized nonzero value + oversized gas limit
+  // A3: Account A sends unauthorized nonzero value + oversized gas limit (15M < 20M RPC cap, exceeds sponsor policy cap)
   await runCase({
     id: "A3_NONZERO_VALUE_AND_GAS_CAP",
-    description: "Account A attempts unauthorized nonzero msg.value (1 wei) and inflated gasLimit (25M).",
+    description: "Account A attempts unauthorized nonzero msg.value (1 wei) and inflated gasLimit (15M).",
     actor: "Account A",
     senderKey: keyA,
     senderAddr: addrA,
     to: refApp,
     data: validCalldata,
     value: 1n,
-    gasLimit: 25_000_000n,
+    gasLimit: 15_000_000n,
     payerData: config.accountAPayerData,
     expectedBlocked: true,
   });

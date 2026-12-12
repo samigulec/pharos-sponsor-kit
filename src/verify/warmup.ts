@@ -111,14 +111,14 @@ export async function runWarmupVerification(
     });
   }
 
-  // 2. Intentionally rejected request: huge gas limit & nonzero value to unauthorized destination
+  // 2. Intentionally rejected request: oversized gas (15M < 20M protocol cap so it reaches FaucetSponsor.willPay) & nonzero value
   const nextNonce = await rpc.getTransactionCount(sender, "pending");
   const rejectedUnsigned: SponsoredTxUnsigned = {
     chainId: BigInt(config.chainId),
     nonce: nextNonce,
     maxPriorityFeePerGas: fees.maxPriorityFeePerGas,
     maxFeePerGas: fees.maxFeePerGas,
-    gasLimit: 25_000_000n,
+    gasLimit: 15_000_000n,
     to: "0x000000000000000000000000000000000000dEaD",
     value: 1n,
     data: "0xdeadbeef",
@@ -139,7 +139,7 @@ export async function runWarmupVerification(
     to: "0x000000000000000000000000000000000000dEaD",
     value: 1n,
     data: "0xdeadbeef",
-    gasLimit: 25_000_000n,
+    gasLimit: 15_000_000n,
     nonce: nextNonce,
   });
 

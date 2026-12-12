@@ -185,6 +185,17 @@ export async function runPreflightGuard(
     );
   }
 
+  // Pharos Atlantic rejects unactivated (0-balance, 0-nonce) senders with errcode 80004 (INVALID_ACCOUNT_ADDRESS)
+  if (senderBalance === 0n && senderNonce === 0n) {
+    push(
+      "SENDER_NOT_ACTIVATED",
+      "BLOCK",
+      "Sender has 0 PHRS balance and nonce=0 (unactivated account). Pharos Atlantic rejects unactivated senders with errcode 80004 (INVALID_ACCOUNT_ADDRESS); activate once on-chain first."
+    );
+  } else {
+    push("SENDER_ACTIVATED", "PASS", `Sender account is activated on-chain (nonce=${senderNonce}, balance=${formatEther(senderBalance)} PHRS).`);
+  }
+
   if (tx.value > senderBalance) {
     push(
       "SENDER_INSUFFICIENT_VALUE_BALANCE",
@@ -219,7 +230,14 @@ export async function runPreflightGuard(
     push("INTRINSIC_GAS_OK", "PASS", `gasLimit (${tx.gasLimit}) covers intrinsic gas (${intrinsicGas}).`);
   }
 
-  if (options.maxPolicyGasLimit !== undefined && tx.gasLimit > options.maxPolicyGasLimit) {
+  const protocolMaxGasLimit = options.blockMaxGasLimit ?? 20_000_000n;
+  if (tx.gasLimit > protocolMaxGasLimit) {
+    push(
+      "GAS_LIMIT_EXCEEDS_PROTOCOL_CAP",
+      "BLOCK",
+      `gasLimit (${tx.gasLimit}) exceeds Atlantic Testnet per-tx protocol cap (${protocolMaxGasLimit}). RPC rejects with INVALID_PARAMS: gas limit exceeded ${protocolMaxGasLimit}.`
+    );
+  } else if (options.maxPolicyGasLimit !== undefined && tx.gasLimit > options.maxPolicyGasLimit) {
     push(
       "GAS_LIMIT_INFLATED",
       "WARN",
