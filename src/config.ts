@@ -63,7 +63,8 @@ export function loadConfig(): PharosConfig {
     accountAPrivateKey: optionalHex(process.env.ACCOUNT_A_PRIVATE_KEY),
     accountBPrivateKey: optionalHex(process.env.ACCOUNT_B_PRIVATE_KEY),
     accountCPrivateKey: optionalHex(process.env.ACCOUNT_C_PRIVATE_KEY),
-    warmupPrivateKey: optionalHex(process.env.WARMUP_PRIVATE_KEY) ?? optionalHex(process.env.ACCOUNT_A_PRIVATE_KEY),
+    // Never fall back to ACCOUNT_A_PRIVATE_KEY so Step 2 challenge accounts stay untouched during Step 1 warmup.
+    warmupPrivateKey: optionalHex(process.env.WARMUP_PRIVATE_KEY),
     accountAPayerData: optionalHex(process.env.ACCOUNT_A_PAYER_DATA) ?? "0x",
     accountBPayerData: optionalHex(process.env.ACCOUNT_B_PAYER_DATA) ?? "0x",
     accountCPayerData: optionalHex(process.env.ACCOUNT_C_PAYER_DATA) ?? "0x",
