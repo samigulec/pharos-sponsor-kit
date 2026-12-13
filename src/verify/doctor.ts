@@ -75,7 +75,7 @@ export async function runDoctor(rpc: PharosRpcClient, config: PharosConfig): Pro
   add(
     "CORE_SPONSOR",
     coreAudit.sponsorshipReady ? "PASS" : "FAIL",
-    `TargetedSponsor ${coreAudit.sponsor}: locked=${formatEther(coreAudit.vault.lockedBalance)} PHRS, willPay=${coreAudit.hasWillPaySelector ? "OK" : "MISSING"}.`
+    `ChallengeSponsor ${coreAudit.sponsor}: locked=${formatEther(coreAudit.vault.lockedBalance)} PHRS, willPay=${coreAudit.hasWillPaySelector ? "OK" : "MISSING"}.`
   );
 
   // 3. Check Reference App behavior (arg=1 succeeds, arg=0 reverts)

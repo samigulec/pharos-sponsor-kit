@@ -330,7 +330,7 @@ async function reconcileConfirmedTx(
         bodyLogCount,
         authorizationLogs,
         reconciled,
-        explanation: `Sponsor ${payer ?? "(unspecified)"} DECLINED 0x53 tx on-chain (status=0, 0 payer auth logs, sender quota unchanged). Per Atlantic v0.19.0 rules, sender EOA ${tx.from} paid ${formatEther(senderPaidGasWei)} PROS gas directly.`,
+        explanation: `Sponsor ${payer ?? "(unspecified)"} DECLINED 0x53 tx on-chain (status=0, 0 payer auth logs, sender quota unchanged). Per Atlantic v0.19.0 rules, sender EOA ${tx.from} paid ${formatEther(senderPaidGasWei)} PHRS gas directly.`,
       };
     }
 
@@ -345,14 +345,14 @@ async function reconcileConfirmedTx(
 
     const baseDesc =
       receipt.status === 1
-        ? `Sponsored 0x53 tx SUCCEEDED. Fee (${formatEther(feeOwedWei)} PROS) charged to payer vault ${payer ?? "(unspecified)"}, sender ordinary EOA paid ${formatEther(senderPaidGasWei)} PROS gas.`
-        : `Sponsored 0x53 tx REVERTED at application level (status=0) AFTER willPay approval (${payerLogCount} payer auth log). Per Pharos 0x53 spec, payer vault ${payer ?? "(unspecified)"} STILL owes ${formatEther(feeOwedWei)} PROS and sponsor quota was consumed; sender ordinary EOA paid ${formatEther(senderPaidGasWei)} PROS gas.`;
+        ? `Sponsored 0x53 tx SUCCEEDED. Fee (${formatEther(feeOwedWei)} PHRS) charged to payer vault ${payer ?? "(unspecified)"}, sender ordinary EOA paid ${formatEther(senderPaidGasWei)} PHRS gas.`
+        : `Sponsored 0x53 tx REVERTED at application level (status=0) AFTER willPay approval (${payerLogCount} payer auth log). Per Pharos 0x53 spec, payer vault ${payer ?? "(unspecified)"} STILL owes ${formatEther(feeOwedWei)} PHRS and sponsor quota was consumed; sender ordinary EOA paid ${formatEther(senderPaidGasWei)} PHRS gas.`;
 
     const settlementNote =
       vaultBlockDebitWei !== null
         ? vaultBlockDebitWei === feeOwedWei
-          ? ` Exact block-level vault debit matched feeOwed (${formatEther(vaultBlockDebitWei)} PROS).`
-          : ` Block-level vault debit was ${formatEther(vaultBlockDebitWei)} PROS (shared vault may include other txs in block ${receipt.blockNumber}).`
+          ? ` Exact block-level vault debit matched feeOwed (${formatEther(vaultBlockDebitWei)} PHRS).`
+          : ` Block-level vault debit was ${formatEther(vaultBlockDebitWei)} PHRS (shared vault may include other txs in block ${receipt.blockNumber}).`
         : " Payer address not exposed by RPC; supply --payer for vault settlement cross-check.";
 
     return {

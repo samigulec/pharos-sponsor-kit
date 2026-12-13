@@ -340,11 +340,11 @@ async function main(): Promise<void> {
           for (const al of a.authorizationLogs) {
             if (al.kind === "CHALLENGE_QUOTA_RESERVED") {
               console.log(
-                `    AuthLog[${al.logIndex}]: ChallengeSponsor QuotaReserved sender=${al.sender} nonce=${al.nonce} reserved=${formatEther(al.reservedCostWei ?? 0n)} remaining=${formatEther(al.remainingAllowanceWei ?? 0n)} PROS`
+                `    AuthLog[${al.logIndex}]: ChallengeSponsor QuotaReserved sender=${al.sender} nonce=${al.nonce} reserved=${formatEther(al.reservedCostWei ?? 0n)} remaining=${formatEther(al.remainingAllowanceWei ?? 0n)} PHRS`
               );
             } else if (al.kind === "FAUCET_SPONSOR_ALLOWANCE") {
               console.log(
-                `    AuthLog[${al.logIndex}]: FaucetSponsor period=${al.period} spentBefore=${formatEther(al.spentBeforeWei ?? 0n)} reserved=${formatEther(al.reservedCostWei ?? 0n)} remaining=${formatEther(al.remainingAllowanceWei ?? 0n)} PROS`
+                `    AuthLog[${al.logIndex}]: FaucetSponsor period=${al.period} spentBefore=${formatEther(al.spentBeforeWei ?? 0n)} reserved=${formatEther(al.reservedCostWei ?? 0n)} remaining=${formatEther(al.remainingAllowanceWei ?? 0n)} PHRS`
               );
             }
           }
@@ -401,8 +401,9 @@ async function main(): Promise<void> {
     }
 
     case "report": {
-      const { filePath } = generateVerificationReport(config);
+      const { filePath, submissionProofPath } = generateVerificationReport(config);
       console.log(`Verification report compiled -> ${filePath}`);
+      console.log(`Submission proof written     -> ${submissionProofPath}`);
       return;
     }
 

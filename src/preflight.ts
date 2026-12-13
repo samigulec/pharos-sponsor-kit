@@ -338,7 +338,7 @@ export async function runPreflightGuard(
       push(
         preview.approved ? "POLICY_PREVIEW_APPROVED" : `POLICY_PREVIEW_${preview.decisionName.toUpperCase()}`,
         preview.approved ? "PASS" : "BLOCK",
-        `Sponsor checkPayment() => ${preview.decisionName} (reserve=${formatEther(preview.reserveWei)} PROS, available=${formatEther(preview.remainingWei)} PROS).`,
+        `Sponsor checkPayment() => ${preview.decisionName} (reserve=${formatEther(preview.reserveWei)} PHRS, available=${formatEther(preview.remainingWei)} PHRS).`,
         {
           decision: preview.decisionName,
           reserveWei: preview.reserveWei.toString(),

@@ -120,7 +120,7 @@ class MockPharosNode implements PharosRpcClientLike {
   ): boolean {
     if (to?.toLowerCase() !== REF_APP.toLowerCase()) return false;
     if (value !== 0n) return false;
-    if (gasLimit > 500_000n) return false;
+    if (gasLimit > 300_000n) return false;
     if (!data.toLowerCase().startsWith(SUBMIT_SEL.toLowerCase())) return false;
 
     if (payer.toLowerCase() === MICRO_POOL.toLowerCase()) {
@@ -396,7 +396,8 @@ describe("End-to-End Boundary A, B & Bonus C Verification Harness", () => {
     expect(report.cases.map((c) => c.id)).toEqual([
       "A1_IDENTITY_SPOOF",
       "A2_SELECTOR_TAMPER",
-      "A3_NONZERO_VALUE_AND_GAS_CAP",
+      "A3a_NONZERO_VALUE",
+      "A3b_GAS_CAP_EXCEEDED",
       "CONTROL_ACCOUNT_B",
     ]);
     // All 3 attack attempts blocked with 0 quota consumed from Account A!

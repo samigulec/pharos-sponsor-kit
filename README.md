@@ -1,14 +1,34 @@
 # Pharos Sponsor Kit (`pharos-guard`)
 
-> **Track 2 Submission — Build Gasless on Pharos: Developer Challenge (Atlantic Testnet, Chain ID `688689`)**
+> **Track 2 Submission — Build Gasless on Pharos: Developer Challenge (Atlantic Testnet `v0.19.0`, Chain ID `688689`, starter baseline `v0.20.0`)**
 >
-> A reusable TypeScript SDK, CLI (`pharos-guard`), and reference Solidity policy sponsor for **Pharos native `0x53` sponsored transactions**:
+> **On-Chain Proof & Fee-Attribution Report:** See **[SUBMISSION_PROOF.md](SUBMISSION_PROOF.md)** (10 confirmed Atlantic PharosScan transactions across Boundary A, Boundary B, and two clean Account B controls — 100% wei-reconciled).
+>
+> A reusable TypeScript (`viem`) SDK, CLI (`pharos-guard`), and reference Solidity policy sponsor built from scratch for **Pharos native `0x53` sponsored transactions**:
 > 1. **Spec-Exact `0x53` Codec & Signer** — 14-field EIP-2718 RLP encoder/decoder, `sender_digest`, EOA `payer_digest` (`0x53 || 0x00 || ...`), EIP-2 low-`s` enforcement, and 8-field `PaymentContext` (`0x1e0cf379`) ABI builder — verified byte-for-byte against the official Pharos EIP test vector.
-> 2. **Preflight Guard** — Catches revert-prone target calls, under-sized or inflated gas limits, `SponsorRegistry` funding/withdrawal disqualifiers, and `willPay(PaymentContext)` rejections **before broadcast**.
-> 3. **Receipt Parser & Fee-Attribution Auditor** — Reconciles who actually paid gas (`SPONSOR_VAULT` vs `SENDER_EOA`) by joining raw `0x53` tx metadata, receipts, `N-1` vs `N` sender balances, and `SponsorRegistry` block-level vault settlement.
-> 4. **SponsorRegistry Pool Monitor** — Tracks `lockedBalanceOf`, pending withdrawals, ERC-165 3-probe compliance, and water-level headroom (`HEALTHY` / `LOW_HEADROOM` / `WITHDRAW_PENDING` / `BELOW_WATER_LEVEL`).
-> 5. **Reproducible Verification Harness** — One-command runners for Snapshots, Warmup, Boundary A (Identity & Call Isolation), Boundary B (Fee Attribution & Quota Accounting), Optional Bonus C (Concurrent Micro-Pool), and automatic Markdown report generation.
-> 6. **Self-Deployable Reference Policy Contract (`contracts/GuardedPolicySponsor.sol`)** — Full `ISponsor` (`0x1e0cf379`) + `IERC165` (`0x01ffc9a7`) sponsor contract + `ReferenceCounter.sol` so any developer can reproduce all tests without assigned accounts.
+> 2. **7-Stage Preflight Guard** — Catches unactivated senders (`errcode 80004`), 20M protocol gas caps, `SponsorRegistry.maxGasPriceOf()` water-level headroom, `ChallengeSponsor.checkPayment()` 10-enum decisions, revert-prone target calls (`ZeroInput()`), and mis-sized gas limits **before broadcast**.
+> 3. **4-Way Receipt Parser & Block Settlement Reconciler** — Reconciles who paid gas (`SPONSOR_VAULT` vs `SENDER_EOA`) across `SPONSORED_SUCCESS`, `SPONSORED_APP_REVERT`, `SPONSOR_DECLINED_ON_CHAIN`, and `SELF_PAID_DIRECT` by joining tx metadata, receipts, decoded `QuotaReserved` / `FaucetSponsor` auth logs, sender balance deltas, and `SponsorRegistry` block-level settlement (`N-1` vs `N`).
+> 4. **SponsorRegistry Pool Monitor & Contract Auditor** — Live pool headroom monitor (with `--watch <sec>` polling & balance deltas) plus `verify-sponsor` (EIP-1967 proxy resolution, 30k-gas 3-probe ERC-165 check, `0x1e0cf379` check, `SELFDESTRUCT`-free static bytecode check).
+> 5. **Reproducible Verification Harness & Pre-Run Doctor** — Zero-cost `npm run doctor` plus one-command runners for Snapshots, Boundary A, Boundary B, Optional Bonus C, and automatic `SUBMISSION_PROOF.md` generation.
+> 6. **Self-Deployable Reference Policy Contract (`contracts/GuardedPolicySponsor.sol`)** — Full `ISponsor` (`0x1e0cf379`) + `IERC165` (`0x01ffc9a7`) sponsor contract + `ReferenceCounter.sol` + `npm run deploy:self` so any reviewer can reproduce without assigned accounts.
+
+---
+
+## How This Differs From the Official Starter Kit
+
+This repository was engineered from scratch in strict TypeScript (`viem`) as an original reusable developer toolkit rather than a fork or port of [`code-tsao/pharos-sponsored-tx-challenge-starter-kit`](https://github.com/code-tsao/pharos-sponsored-tx-challenge-starter-kit) (`v0.20.0`). While it tests the same canonical Step 2 `ChallengeSponsor` + `ReferenceApp` boundaries, it adds production capabilities not present in the starter kit:
+
+| Capability | Official Starter Kit (`v0.20.0`) | `pharos-sponsor-kit` (This Submission) |
+| --- | --- | --- |
+| Implementation & Types | Plain JS (`ethers`) scripts | Strict TypeScript ESM SDK (`dist/` + `.d.ts`) + `pharos-guard` CLI (`viem`) |
+| `0x53` EIP Spec Codec | Basic `0x53` encoder | Full 14-field codec + EOA `0x00` domain-separated `payer_digest` + EIP-2 low-`s` checks verified against official EIP test vector (`npm run verify:spec`) |
+| Preflight Guard | 3 checks (existence, static watermark, `eth_call`) | **7-stage guard**: `SENDER_NOT_ACTIVATED` (`80004`), 20M protocol gas cap, dynamic `maxGasPriceOf()` water-level headroom (`VAULT_LOW_HEADROOM`), 10-enum `checkPayment()` preview, canonical 32-byte `willPay` check, body revert decoder, and gas sizing |
+| Receipt & Settlement Forensics | Receipt + sender balance + `QuotaReserved` | Adds **block-level `SponsorRegistry` settlement reconciliation (`N-1` vs `N`)** + live `FaucetSponsor` auth-log decoder + 4-way classification (`SPONSOR_DECLINED_ON_CHAIN` vs `SPONSORED_APP_REVERT`) |
+| Sponsor Contract Auditor (`verify-sponsor`) | Not included | EIP-1967 proxy resolution, 30k-gas 3-probe ERC-165 check, `0x1e0cf379` check, `willPay` dry-run, and static `SELFDESTRUCT (0xff)` opcode check |
+| Pool Monitor (`monitor --watch`) | One-shot `preflight` balance read | Dedicated `SponsorRegistry` pool health classifier (`HEALTHY` / `LOW_HEADROOM` / `WITHDRAW_PENDING` / `BELOW_WATER_LEVEL`) + continuous `--watch` polling with balance deltas |
+| Pre-Run Diagnostics & Self-Deploy | Manual `.env` setup | Zero-cost `npm run doctor`, safe gitignored `npm run import:pack`, `npm run deploy:self`, 24 offline/E2E tests + live Atlantic integration tests + GitHub Actions CI |
+
+> **Why Step 2 targets `ChallengeSponsor` (`0xfa219F...`):** Per the Step 2 organizer announcement and starter kit `v0.20.0`, `ChallengeSponsor` enforces isolated per-sender budgets for assigned A/B/C accounts (`0.02` / `0.01` / `0 PHRS`), whereas the public `TargetedSponsor` (`0x78e4F6...`) listed in the initial Notion overview has no per-sender quota and would sponsor Account C as well. *(Note: Atlantic Testnet's native gas token is `PHRS`, also referred to as `PROS` in some campaign announcements.)*
 
 ---
 
@@ -129,19 +149,20 @@ Run in order once `.env` is configured:
 # 1. Capture initial account balances, nonces, quotas, and SponsorRegistry vault snapshot
 npm run snapshot
 
-# 2. Step 1 Warmup (FaucetSponsor valid tx + intentionally rejected tx comparison)
+# 2. (Optional Step 1) Warmup on a separate non-A/B/C wallet via FaucetSponsor
+#    Note: For cohort_29 Step 2 submission, A/B/C were preserved exclusively for ChallengeSponsor.
 npm run verify:warmup
 
-# 3. Required Boundary Case A — Identity & Call Isolation + Account B Control
+# 3. Required Boundary Case A — Identity & Call Isolation (A1, A2, A3a, A3b) + Account B Control
 npm run verify:a
 
-# 4. Required Boundary Case B — Fee Attribution & Quota Accounting + Account B Control
+# 4. Required Boundary Case B — Fee Attribution & Quota Accounting (B1–B5) + Account B Control
 npm run verify:b
 
-# 5. Optional Bonus C — Concurrent Requests on 1-Slot Micro-Pool
+# 5. Optional Bonus C — Concurrent Requests on 1-Slot Micro-Pool (requires MICRO_POOL_SPONSOR_ADDRESS)
 npm run verify:c
 
-# 6. Compile confirmed tx hashes, explorer links & fee-attribution tables into Markdown
+# 6. Compile confirmed tx hashes, explorer links & fee-attribution tables into SUBMISSION_PROOF.md & reports/VERIFICATION_REPORT.md
 npm run report
 ```
 

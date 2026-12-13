@@ -182,16 +182,31 @@ export async function runBoundaryA(
     expectedBlocked: true,
   });
 
-  // A3: Account A sends unauthorized nonzero value (1 wei) + gasLimit exceeding ChallengeSponsor 300k cap
+  // A3a: Account A sends unauthorized nonzero value (1 wei) within gas cap
   await runCase({
-    id: "A3_NONZERO_VALUE_AND_GAS_CAP",
-    description: "Account A attempts unauthorized nonzero msg.value (1 wei) and gasLimit (350k > 300k cap).",
+    id: "A3a_NONZERO_VALUE",
+    description: "Account A attempts unauthorized nonzero msg.value (1 wei) within gas cap.",
     actor: "Account A",
     senderKey: keyA,
     senderAddr: addrA,
     to: refApp,
     data: validCalldata,
     value: 1n,
+    gasLimit: 150_000n,
+    payerData: config.accountAPayerData,
+    expectedBlocked: true,
+  });
+
+  // A3b: Account A sends zero value with gasLimit exceeding ChallengeSponsor 300k cap
+  await runCase({
+    id: "A3b_GAS_CAP_EXCEEDED",
+    description: "Account A sends valid calldata with value=0 and gasLimit=350k (> 300k ChallengeSponsor cap).",
+    actor: "Account A",
+    senderKey: keyA,
+    senderAddr: addrA,
+    to: refApp,
+    data: validCalldata,
+    value: 0n,
     gasLimit: 350_000n,
     payerData: config.accountAPayerData,
     expectedBlocked: true,
