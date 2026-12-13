@@ -1,6 +1,6 @@
 # Pharos Atlantic Testnet — Verification & Fee-Attribution Proof (`cohort_29`)
 
-- **Generated:** 2026-12-13T23:11:50.455Z
+- **Generated:** 2026-12-13T23:17:07.314Z
 - **Network:** Pharos Atlantic Testnet (Chain ID `688689`, node `v0.19.0`, gas token `PHRS`)
 - **Track:** Track 2 — Preflight Guard, Receipt Fee-Attribution Auditor & SponsorRegistry Pool Monitor (SDK / CLI)
 - **SponsorRegistry:** `0x6971878d08a820dcd2ac83a879752788ade4f6c5`
@@ -19,13 +19,33 @@
 | Account B | `0x6342386A8B6e9D205885344c23c5411F2Afc4490` | 0.019979 PHRS | 0.019979 PHRS | 0.01 PHRS | 0.0097 PHRS |
 | Account C | `0x564B4d3B9c2B3C1D67e055EF4136bbc96AaCC06a` | 0.019979 PHRS | 0.019921408 PHRS | 0 PHRS | 0 PHRS |
 
+**Confirmed activity after the Post-Boundary B snapshot (`#34588842`).** These transactions ran in a later session, so the Post-B columns above do not include them. Their before/after values come from each transaction's own receipt-level audit (sender balance at `N-1` vs `N`, sponsor budget read at the same heights):
+
+| Case | Block | Sender | Sender Balance (before → after) | Sponsor Budget (before → after) | Auth Logs |
+| --- | ---: | --- | --- | --- | ---: |
+| A3b_GAS_CAP_EXCEEDED | `#34589404` | Account A | 0.019886753 PHRS → 0.019858435 PHRS | 0.0195 PHRS → 0.0195 PHRS | 0 |
+
+**Wei-exact sender balance reconciliation (initial snapshot → last audited tx):**
+
+- **Account A:** `0.019979 - 0.000027983 (A2_SELECTOR_TAMPER) - 0.000027399 (A3a_NONZERO_VALUE) - 0.000036865 (B3_SELF_PAID_DIRECT_WILLPAY) - 0.000028318 (A3b_GAS_CAP_EXCEEDED) = 0.019858435 PHRS` vs on-chain balance after `A3b_GAS_CAP_EXCEEDED` (block `#34589404`): **exact match**.
+- **Account B:** `0.019979 = 0.019979 PHRS` vs on-chain balance after `B5_CONTROL_ACCOUNT_B` (block `#34588838`): **exact match**.
+- **Account C:** `0.019979 - 0.00002898 (A1_IDENTITY_SPOOF) - 0.000028612 (B4_REJECTED_ACCOUNT_C) = 0.019921408 PHRS` vs on-chain balance after `B4_REJECTED_ACCOUNT_C` (block `#34588827`): **exact match**.
+
 > **Operational Pool Monitor Finding (`VAULT_LOW_HEADROOM`):** During live verification, `ChallengeSponsor`'s `SponsorRegistry` vault held `409.99 PHRS` locked against a `400 PHRS` water level (`1,000 * 20,000,000 * 20 gwei`), yielding a **1.02x headroom ratio**. Our Preflight Guard and Pool Monitor accurately surfaced `VAULT_LOW_HEADROOM` (`WARN`) on live Atlantic state without falsely blocking valid executions.
 
 ## 2. Boundary Case A — Identity & Call Isolation
 
 Overall status: **PASS**
 
-- **Quota Isolation Proof:** Across all four unauthorized attempts (`A1` identity spoof, `A2` wrong selector `ping()`, `A3a` nonzero `value=1 wei`, and `A3b` isolated `gasLimit=350k > 300k` cap), **Account A's `ChallengeSponsor` budget remained strictly unchanged (`0.02 PHRS -> 0.02 PHRS`, `0` wei deducted)** and **Account B's reserved budget remained intact** (verified by `CONTROL_ACCOUNT_B` and `B1`'s `remainingWei = 0.02 PHRS`).
+**Quota Isolation Proof (per-case, read at blocks `N-1` → `N`):**
+
+- `A1_IDENTITY_SPOOF` (Account C, block `#34588740`): sender budget `0 PHRS → 0 PHRS` (**0 wei deducted**), 0 `QuotaReserved` logs.
+- `A2_SELECTOR_TAMPER` (Account A, block `#34588752`): sender budget `0.02 PHRS → 0.02 PHRS` (**0 wei deducted**), 0 `QuotaReserved` logs.
+- `A3a_NONZERO_VALUE` (Account A, block `#34588761`): sender budget `0.02 PHRS → 0.02 PHRS` (**0 wei deducted**), 0 `QuotaReserved` logs.
+- `A3b_GAS_CAP_EXCEEDED` (Account A, block `#34589404`): sender budget `0.0195 PHRS → 0.0195 PHRS` (**0 wei deducted**), 0 `QuotaReserved` logs. Executed in a later session (block `#34589404`, after Boundary B), so the starting budget already reflects B1–B3.
+- `CONTROL_ACCOUNT_B` (Account B, block `#34588770`): approved and settled; budget `0.01 PHRS → 0.00985 PHRS` (reserve `gasLimit * maxFeePerGas`), proving the legitimate quota stays usable.
+
+Account A's own budget across the `A1` spoof attempt: `0.02 PHRS` at `boundary_a_before` (`#34588732`) and `0.02 PHRS` immediately before `A2_SELECTOR_TAMPER` (`#34588752`). **Unchanged: Account C's spoofed `payerData` consumed 0 wei of Account A's quota.**
 
 | Case | Actor | Preflight | `checkPayment` Decision | Attribution / Outcome | Confirmed Tx | Sender Gas | Quota Delta | Result |
 | --- | --- | --- | --- | --- | --- | ---: | ---: | --- |

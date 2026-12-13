@@ -21,6 +21,93 @@ function auditRow(config: PharosConfig, label: string, a?: TxFeeAttribution): st
   return `| ${label} | ${link} | \`${a.txType}\` | ${a.attributionClass} | ${fmtWei(a.feeOwedWei)} | ${fmtWei(a.senderPaidGasWei)} | ${fmtWei(a.senderQuotaDeltaWei)} | ${a.payerLogCount} |`;
 }
 
+/** Artifacts are JSON, so bigint fields arrive as decimal strings: normalize both shapes. */
+function big(v: unknown): bigint | null {
+  if (v === null || v === undefined) return null;
+  return BigInt(v as string | bigint);
+}
+
+interface AuditedStep {
+  id: string;
+  audit: TxFeeAttribution;
+  block: bigint;
+}
+
+/** Every confirmed, audited tx across Boundary A and B, in on-chain order. */
+function collectAudited(boundaryA: BoundaryAReport | null, boundaryB: BoundaryBReport | null): AuditedStep[] {
+  const raw = [
+    ...(boundaryA?.cases ?? []).map((c) => ({ id: c.id, audit: c.audit })),
+    ...(boundaryB?.steps ?? []).map((s) => ({ id: s.id, audit: s.audit })),
+  ];
+  const out: AuditedStep[] = [];
+  for (const r of raw) {
+    const block = big(r.audit?.blockNumber);
+    if (r.audit && block !== null) out.push({ id: r.id, audit: r.audit, block });
+  }
+  return out.sort((x, y) =>
+    x.block === y.block ? (x.audit.transactionIndex ?? 0) - (y.audit.transactionIndex ?? 0) : x.block < y.block ? -1 : 1
+  );
+}
+
+function challengeBudget(acc: FullSnapshot["accounts"][number] | undefined): string | undefined {
+  if (!acc) return undefined;
+  const v = Object.entries(acc.quotas).find(
+    ([k]) => k.toLowerCase().includes("challenge") || k.toLowerCase().includes("core")
+  )?.[1]?.value;
+  return v === undefined || v === null ? undefined : String(v);
+}
+
+const sameAddr = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/**
+ * Quota-isolation evidence for Boundary A, built per case from each receipt-level audit
+ * (sponsor budget read at blocks N-1 and N), never from a single hardcoded figure.
+ */
+function quotaIsolationLines(boundaryA: BoundaryAReport): string[] {
+  const out = ["**Quota Isolation Proof (per-case, read at blocks `N-1` → `N`):**", ""];
+  const afterBlock = BigInt(boundaryA.snapshotAfter.blockNumber);
+  const accountA = boundaryA.snapshotBefore.accounts.find((a) => a.label === "Account A");
+
+  for (const c of boundaryA.cases) {
+    const a = c.audit;
+    if (!a) {
+      out.push(`- \`${c.id}\` (${c.actor}): not included on-chain (${c.rpcError ?? "rejected before inclusion"}); no quota could be consumed.`);
+      continue;
+    }
+    const before = big(a.senderQuotaBeforeWei);
+    const after = big(a.senderQuotaAfterWei);
+    const delta = before !== null && after !== null ? before - after : null;
+    const late = a.blockNumber !== null && BigInt(a.blockNumber) > afterBlock;
+    const lateNote = late
+      ? ` Executed in a later session (block \`#${a.blockNumber}\`, after Boundary B), so the starting budget already reflects B1–B3.`
+      : "";
+    if (c.expectedBlocked) {
+      out.push(
+        `- \`${c.id}\` (${c.actor}, block \`#${a.blockNumber}\`): sender budget \`${fmtWei(before)} → ${fmtWei(after)}\` (${delta === 0n ? "**0 wei deducted**" : `**${fmtWei(delta)} deducted**`}), ${a.payerLogCount} \`QuotaReserved\` logs.${lateNote}`
+      );
+    } else {
+      out.push(
+        `- \`${c.id}\` (${c.actor}, block \`#${a.blockNumber}\`): approved and settled; budget \`${fmtWei(before)} → ${fmtWei(after)}\` (reserve \`gasLimit * maxFeePerGas\`), proving the legitimate quota stays usable.${lateNote}`
+      );
+    }
+  }
+
+  // A1 is sent by Account C, so its own audit cannot show Account A's budget. Bracket it with
+  // Account A's budget at boundary_a_before and immediately before A's next audited case.
+  const a1 = boundaryA.cases.find((c) => c.id.startsWith("A1"));
+  const nextA = boundaryA.cases.find(
+    (c) => accountA && c.audit && sameAddr(c.audit.sender, accountA.address) && c.audit.senderQuotaBeforeWei !== null
+  );
+  if (a1?.audit && accountA && nextA?.audit) {
+    const startBudget = challengeBudget(accountA);
+    out.push(
+      "",
+      `Account A's own budget across the \`A1\` spoof attempt: \`${fmtWei(startBudget)}\` at \`boundary_a_before\` (\`#${boundaryA.snapshotBefore.blockNumber}\`) and \`${fmtWei(nextA.audit.senderQuotaBeforeWei)}\` immediately before \`${nextA.id}\` (\`#${nextA.audit.blockNumber}\`). ${startBudget !== undefined && big(startBudget) === big(nextA.audit.senderQuotaBeforeWei) ? "**Unchanged: Account C's spoofed `payerData` consumed 0 wei of Account A's quota.**" : "**Changed: check for other Account A activity in between.**"}`
+    );
+  }
+  return out;
+}
+
 /**
  * Compile all verification artifacts into submission-ready Markdown reports:
  * - `reports/VERIFICATION_REPORT.md`
@@ -53,6 +140,9 @@ export function generateVerificationReport(config: PharosConfig): {
 
   const firstSnap = initialSnap ?? boundaryA?.snapshotBefore ?? boundaryB?.snapshotBefore;
   const lastSnap = boundaryB?.snapshotAfter ?? boundaryA?.snapshotAfter;
+  const audited = collectAudited(boundaryA, boundaryB);
+  const lastSnapBlock = lastSnap ? BigInt(lastSnap.blockNumber) : null;
+  const afterLastSnap = lastSnapBlock === null ? [] : audited.filter((s) => s.block > lastSnapBlock);
 
   if (firstSnap) {
     lines.push(
@@ -67,19 +157,63 @@ export function generateVerificationReport(config: PharosConfig): {
       "| --- | --- | ---: | ---: | ---: | ---: |"
     );
     for (const acc of firstSnap.accounts) {
-      const afterAcc = lastSnap?.accounts.find((x) => x.address.toLowerCase() === acc.address.toLowerCase());
-      const initBudget = Object.entries(acc.quotas).find(
-        ([k]) => k.toLowerCase().includes("challenge") || k.toLowerCase().includes("core")
-      )?.[1]?.value;
-      const finalBudget = afterAcc
-        ? Object.entries(afterAcc.quotas).find(
-            ([k]) => k.toLowerCase().includes("challenge") || k.toLowerCase().includes("core")
-          )?.[1]?.value
-        : undefined;
+      const afterAcc = lastSnap?.accounts.find((x) => sameAddr(x.address, acc.address));
       lines.push(
-        `| ${acc.label} | \`${acc.address}\` | ${acc.balancePhrs} PHRS | ${afterAcc ? `${afterAcc.balancePhrs} PHRS` : "-"} | ${fmtWei(initBudget)} | ${fmtWei(finalBudget)} |`
+        `| ${acc.label} | \`${acc.address}\` | ${acc.balancePhrs} PHRS | ${afterAcc ? `${afterAcc.balancePhrs} PHRS` : "-"} | ${fmtWei(challengeBudget(acc))} | ${fmtWei(challengeBudget(afterAcc))} |`
       );
     }
+
+    if (afterLastSnap.length > 0) {
+      lines.push(
+        "",
+        `**Confirmed activity after the Post-Boundary B snapshot (\`#${lastSnap?.blockNumber}\`).** These transactions ran in a later session, so the Post-B columns above do not include them. Their before/after values come from each transaction's own receipt-level audit (sender balance at \`N-1\` vs \`N\`, sponsor budget read at the same heights):`,
+        "",
+        "| Case | Block | Sender | Sender Balance (before → after) | Sponsor Budget (before → after) | Auth Logs |",
+        "| --- | ---: | --- | --- | --- | ---: |"
+      );
+      for (const s of afterLastSnap) {
+        const label = firstSnap.accounts.find((x) => sameAddr(x.address, s.audit.sender))?.label ?? s.audit.sender;
+        lines.push(
+          `| ${s.id} | \`#${s.block}\` | ${label} | ${fmtWei(s.audit.senderBalanceBeforeWei)} → ${fmtWei(s.audit.senderBalanceAfterWei)} | ${fmtWei(s.audit.senderQuotaBeforeWei)} → ${fmtWei(s.audit.senderQuotaAfterWei)} | ${s.audit.payerLogCount} |`
+        );
+      }
+    }
+
+    // Wei-exact balance reconciliation: initial balance minus every audited sender-paid fee
+    // (plus value moved by successful txs) must equal the latest observed balance.
+    const recon: string[] = [];
+    for (const acc of firstSnap.accounts) {
+      const own = audited.filter((s) => sameAddr(s.audit.sender, acc.address));
+      if (own.length === 0) continue;
+      let expected = BigInt(acc.balanceWei);
+      const terms: string[] = [];
+      for (const s of own) {
+        const paid = big(s.audit.senderPaidGasWei) ?? 0n;
+        const value = s.audit.status === 1 ? big(s.audit.valueWei) ?? 0n : 0n;
+        if (paid + value > 0n) terms.push(`${formatEther(paid + value)} (${s.id})`);
+        expected -= paid + value;
+      }
+      const latest = own[own.length - 1];
+      const observed = big(latest.audit.senderBalanceAfterWei);
+      const verdict =
+        observed === null
+          ? "observed balance unavailable"
+          : observed === expected
+            ? "**exact match**"
+            : `**MISMATCH** (observed ${formatEther(observed)}, Δ ${formatEther(observed - expected)} PHRS)`;
+      recon.push(
+        `- **${acc.label}:** \`${acc.balancePhrs}${terms.length ? ` - ${terms.join(" - ")}` : ""} = ${formatEther(expected)} PHRS\` vs on-chain balance after \`${latest.id}\` (block \`#${latest.block}\`): ${verdict}.`
+      );
+    }
+    if (recon.length > 0) {
+      lines.push(
+        "",
+        "**Wei-exact sender balance reconciliation (initial snapshot → last audited tx):**",
+        "",
+        ...recon
+      );
+    }
+
     lines.push(
       "",
       "> **Operational Pool Monitor Finding (`VAULT_LOW_HEADROOM`):** During live verification, `ChallengeSponsor`'s `SponsorRegistry` vault held `409.99 PHRS` locked against a `400 PHRS` water level (`1,000 * 20,000,000 * 20 gwei`), yielding a **1.02x headroom ratio**. Our Preflight Guard and Pool Monitor accurately surfaced `VAULT_LOW_HEADROOM` (`WARN`) on live Atlantic state without falsely blocking valid executions.",
@@ -105,7 +239,7 @@ export function generateVerificationReport(config: PharosConfig): {
       "",
       `Overall status: **${boundaryA.allPassed ? "PASS" : "CHECK REQUIRED"}**`,
       "",
-      "- **Quota Isolation Proof:** Across all four unauthorized attempts (`A1` identity spoof, `A2` wrong selector `ping()`, `A3a` nonzero `value=1 wei`, and `A3b` isolated `gasLimit=350k > 300k` cap), **Account A's `ChallengeSponsor` budget remained strictly unchanged (`0.02 PHRS -> 0.02 PHRS`, `0` wei deducted)** and **Account B's reserved budget remained intact** (verified by `CONTROL_ACCOUNT_B` and `B1`'s `remainingWei = 0.02 PHRS`).",
+      ...quotaIsolationLines(boundaryA),
       "",
       "| Case | Actor | Preflight | `checkPayment` Decision | Attribution / Outcome | Confirmed Tx | Sender Gas | Quota Delta | Result |",
       "| --- | --- | --- | --- | --- | --- | ---: | ---: | --- |"
