@@ -32,7 +32,10 @@ export const ATLANTIC_DEFAULTS = {
   explorerUrl: "https://atlantic.pharosscan.xyz",
   sponsorRegistryAddress: "0x6971878d08a820dcd2ac83a879752788ade4f6c5" as Address,
   warmupSponsorAddress: "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356" as Address,
-  coreSponsorAddress: "0x78e4F60a08118F57b63f063bAC296cC38a4adA66" as Address,
+  coreSponsorAddress: "0xfa219F1493D5ee63cEbC266327E40F0A299D431B" as Address,
+  targetedSponsorAddress: "0x78e4F60a08118F57b63f063bAC296cC38a4adA66" as Address,
+  referenceAppAddress: "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983" as Address,
+  referenceAppFunctionSig: "run(uint256)",
 } as const;
 
 function optionalAddress(v: string | undefined): Address | undefined {
@@ -57,8 +60,10 @@ export function loadConfig(): PharosConfig {
       ATLANTIC_DEFAULTS.warmupSponsorAddress) as Address,
     coreSponsorAddress: (process.env.CORE_SPONSOR_ADDRESS?.trim() ||
       ATLANTIC_DEFAULTS.coreSponsorAddress) as Address,
-    referenceAppAddress: optionalAddress(process.env.REFERENCE_APP_ADDRESS),
-    referenceAppFunctionSig: process.env.REFERENCE_APP_FUNCTION_SIG?.trim() || "submit(uint256)",
+    referenceAppAddress:
+      optionalAddress(process.env.REFERENCE_APP_ADDRESS) ?? ATLANTIC_DEFAULTS.referenceAppAddress,
+    referenceAppFunctionSig:
+      process.env.REFERENCE_APP_FUNCTION_SIG?.trim() || ATLANTIC_DEFAULTS.referenceAppFunctionSig,
     microPoolSponsorAddress: optionalAddress(process.env.MICRO_POOL_SPONSOR_ADDRESS),
     accountAPrivateKey: optionalHex(process.env.ACCOUNT_A_PRIVATE_KEY),
     accountBPrivateKey: optionalHex(process.env.ACCOUNT_B_PRIVATE_KEY),

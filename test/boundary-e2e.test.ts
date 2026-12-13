@@ -29,10 +29,10 @@ const CORE_SPONSOR: Address = "0x78e4F60a08118F57b63f063bAC296cC38a4adA66";
 const WARMUP_SPONSOR: Address = "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356";
 const MICRO_POOL: Address = "0x9999999999999999999999999999999999999999";
 const REF_APP: Address = "0x8888888888888888888888888888888888888888";
-const SUBMIT_SEL = toFunctionSelector("submit(uint256)");
+const SUBMIT_SEL = toFunctionSelector("run(uint256)");
 const ZERO_ERR = encodeErrorResult({
-  abi: parseAbi(["error ZeroNotAllowed()"]),
-  errorName: "ZeroNotAllowed",
+  abi: parseAbi(["error ZeroInput()"]),
+  errorName: "ZeroInput",
 });
 
 /**
@@ -372,7 +372,7 @@ const TEST_CONFIG: PharosConfig = {
   warmupSponsorAddress: WARMUP_SPONSOR,
   coreSponsorAddress: CORE_SPONSOR,
   referenceAppAddress: REF_APP,
-  referenceAppFunctionSig: "submit(uint256)",
+  referenceAppFunctionSig: "run(uint256)",
   microPoolSponsorAddress: MICRO_POOL,
   accountAPrivateKey: KEY_A,
   accountBPrivateKey: KEY_B,

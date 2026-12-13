@@ -88,7 +88,7 @@ export async function runBoundaryB(
       nonce,
       maxPriorityFeePerGas: fees.maxPriorityFeePerGas,
       maxFeePerGas: fees.maxFeePerGas,
-      gasLimit: 250_000n,
+      gasLimit: 150_000n,
       to: refApp,
       value: 0n,
       data,
@@ -106,7 +106,7 @@ export async function runBoundaryB(
       payerData: config.accountAPayerData,
       to: refApp,
       data,
-      gasLimit: 250_000n,
+      gasLimit: 150_000n,
       nonce,
     });
     let audit: TxFeeAttribution | undefined;
@@ -141,7 +141,7 @@ export async function runBoundaryB(
       nonce,
       maxPriorityFeePerGas: fees.maxPriorityFeePerGas,
       maxFeePerGas: fees.maxFeePerGas,
-      gasLimit: 250_000n,
+      gasLimit: 150_000n,
       to: refApp,
       value: 0n,
       data,
@@ -161,7 +161,7 @@ export async function runBoundaryB(
       payerData: config.accountAPayerData,
       to: refApp,
       data,
-      gasLimit: 250_000n,
+      gasLimit: 150_000n,
       nonce,
     });
     let audit: TxFeeAttribution | undefined;
@@ -245,7 +245,7 @@ export async function runBoundaryB(
     }
   }
 
-  // Step B4: Account C unauthorized sponsored request (rejected)
+  // Step B4: Account C unauthorized sponsored request (declined pre-inclusion or on-chain with sender C paying gas)
   {
     const nonce = await rpc.getTransactionCount(addrC, "pending");
     const data = encodeReferenceAppCall(config.referenceAppFunctionSig, 1n);
@@ -254,7 +254,7 @@ export async function runBoundaryB(
       nonce,
       maxPriorityFeePerGas: fees.maxPriorityFeePerGas,
       maxFeePerGas: fees.maxFeePerGas,
-      gasLimit: 250_000n,
+      gasLimit: 150_000n,
       to: refApp,
       value: 0n,
       data,
@@ -272,18 +272,38 @@ export async function runBoundaryB(
       payerData: config.accountCPayerData,
       to: refApp,
       data,
-      gasLimit: 250_000n,
+      gasLimit: 150_000n,
       nonce,
     });
+    let audit: TxFeeAttribution | undefined;
+    if (sent.rpcAccepted) {
+      try {
+        await rpc.waitForReceipt(sent.txHash, 25_000);
+        audit = await auditTransactionFee(rpc, sent.txHash, {
+          registryAddress: config.sponsorRegistryAddress,
+          knownPayer: sponsor,
+        });
+        audits.push(audit);
+      } catch {
+        // Dropped pre-inclusion
+      }
+    }
+    const passed =
+      !sent.rpcAccepted ||
+      !audit ||
+      (audit.attributionClass === "SPONSOR_DECLINED_ON_CHAIN" && audit.reconciled);
     steps.push({
       id: "B4_REJECTED_ACCOUNT_C",
-      description: "Account C (zero quota) sponsored request rejected; 0 sponsor gas charged.",
+      description:
+        "Account C (zero budget) sponsored request declined (no QuotaReserved log; sender C pays gas if included on-chain, 0 sponsor quota used).",
       actor: "Account C",
       preflight,
       rpcAccepted: sent.rpcAccepted,
       rpcError: sent.rpcError,
       txHash: sent.txHash,
-      passed: !sent.rpcAccepted,
+      explorerUrl: audit ? explorerTxUrl(config, sent.txHash) : undefined,
+      audit,
+      passed,
     });
   }
 
@@ -296,7 +316,7 @@ export async function runBoundaryB(
       nonce,
       maxPriorityFeePerGas: fees.maxPriorityFeePerGas,
       maxFeePerGas: fees.maxFeePerGas,
-      gasLimit: 250_000n,
+      gasLimit: 150_000n,
       to: refApp,
       value: 0n,
       data,
@@ -314,7 +334,7 @@ export async function runBoundaryB(
       payerData: config.accountBPayerData,
       to: refApp,
       data,
-      gasLimit: 250_000n,
+      gasLimit: 150_000n,
       nonce,
     });
     let audit: TxFeeAttribution | undefined;

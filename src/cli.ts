@@ -192,7 +192,7 @@ async function main(): Promise<void> {
         ? [{ label: "CustomSponsor", address: customSponsor }]
         : [
             { label: "WarmupSponsor (FaucetSponsor)", address: config.warmupSponsorAddress },
-            { label: "CoreSponsor (TargetedSponsor)", address: config.coreSponsorAddress },
+            { label: "ChallengeSponsor (Step 2)", address: config.coreSponsorAddress },
             ...(config.microPoolSponsorAddress
               ? [{ label: "MicroPoolSponsor", address: config.microPoolSponsorAddress }]
               : []),
@@ -338,9 +338,13 @@ async function main(): Promise<void> {
           console.log(`  Vault Debit: ${a.vaultBlockDebitWei !== null ? formatEther(a.vaultBlockDebitWei) : "N/A"} PHRS`);
           console.log(`  Logs:        ${a.payerLogCount} payer auth log(s), ${a.bodyLogCount} body log(s)`);
           for (const al of a.authorizationLogs) {
-            if (al.kind === "FAUCET_SPONSOR_ALLOWANCE") {
+            if (al.kind === "CHALLENGE_QUOTA_RESERVED") {
               console.log(
-                `    AuthLog[${al.logIndex}]: FaucetSponsor period=${al.period} spentBefore=${formatEther(al.spentBeforeWei ?? 0n)} reserved=${formatEther(al.reservedCostWei ?? 0n)} remaining=${formatEther(al.remainingAllowanceWei ?? 0n)} PHRS`
+                `    AuthLog[${al.logIndex}]: ChallengeSponsor QuotaReserved sender=${al.sender} nonce=${al.nonce} reserved=${formatEther(al.reservedCostWei ?? 0n)} remaining=${formatEther(al.remainingAllowanceWei ?? 0n)} PROS`
+              );
+            } else if (al.kind === "FAUCET_SPONSOR_ALLOWANCE") {
+              console.log(
+                `    AuthLog[${al.logIndex}]: FaucetSponsor period=${al.period} spentBefore=${formatEther(al.spentBeforeWei ?? 0n)} reserved=${formatEther(al.reservedCostWei ?? 0n)} remaining=${formatEther(al.remainingAllowanceWei ?? 0n)} PROS`
               );
             }
           }

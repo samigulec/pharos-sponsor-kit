@@ -1,15 +1,30 @@
-import { decodeAbiParameters, formatEther, getAddress, hexToBigInt, type Address, type Hex } from "viem";
+import {
+  decodeAbiParameters,
+  formatEther,
+  getAddress,
+  hexToBigInt,
+  keccak256,
+  toBytes,
+  type Address,
+  type Hex,
+} from "viem";
 import type { PharosRpcClientLike, RpcLog, RpcReceipt, RpcTransaction } from "./rpc.js";
 
 /** Observed FaucetSponsor willPay authorization log topic0 on Pharos Atlantic Testnet. */
 export const FAUCET_SPONSOR_AUTH_TOPIC: Hex =
   "0x7aeb3a6fc5527c1e9210b99d13a68b8456610b8d2d24aa64cf8ae060a911f372";
 
+/** ChallengeSponsor QuotaReserved(address indexed sender, uint64 indexed nonce, uint256 reservedWei, uint256 remainingWei). */
+export const CHALLENGE_QUOTA_RESERVED_TOPIC: Hex = keccak256(
+  toBytes("QuotaReserved(address,uint64,uint256,uint256)")
+);
+
 export interface DecodedAuthLog {
   contract: Address;
   logIndex: number;
-  kind: "FAUCET_SPONSOR_ALLOWANCE" | "PAYER_CUSTOM_LOG";
+  kind: "CHALLENGE_QUOTA_RESERVED" | "FAUCET_SPONSOR_ALLOWANCE" | "PAYER_CUSTOM_LOG";
   sender?: Address;
+  nonce?: bigint;
   period?: bigint;
   spentBeforeWei?: bigint;
   reservedCostWei?: bigint;
@@ -24,6 +39,33 @@ export function decodePayerAuthLogs(logs: RpcLog[], payer: Address | null): Deco
   for (const log of logs) {
     if (log.address.toLowerCase() !== target) continue;
     const topic0 = log.topics[0]?.toLowerCase() as Hex | undefined;
+    if (
+      topic0 === CHALLENGE_QUOTA_RESERVED_TOPIC.toLowerCase() &&
+      log.topics.length >= 3 &&
+      log.data.length >= 130
+    ) {
+      try {
+        const sender = getAddress(`0x${log.topics[1].slice(26)}`);
+        const nonce = hexToBigInt(log.topics[2]);
+        const [reservedCostWei, remainingAllowanceWei] = decodeAbiParameters(
+          [{ type: "uint256" }, { type: "uint256" }],
+          log.data
+        );
+        out.push({
+          contract: log.address,
+          logIndex: log.logIndex,
+          kind: "CHALLENGE_QUOTA_RESERVED",
+          sender,
+          nonce,
+          reservedCostWei,
+          remainingAllowanceWei,
+          topic0,
+        });
+        continue;
+      } catch {
+        // Fall through
+      }
+    }
     if (
       topic0 === FAUCET_SPONSOR_AUTH_TOPIC &&
       log.topics.length >= 3 &&
@@ -65,6 +107,7 @@ export function decodePayerAuthLogs(logs: RpcLog[], payer: Address | null): Deco
 export type FeeAttributionClass =
   | "SPONSORED_SUCCESS"
   | "SPONSORED_APP_REVERT"
+  | "SPONSOR_DECLINED_ON_CHAIN"
   | "SELF_PAID_DIRECT"
   | "PENDING_OR_NOT_FOUND";
 
@@ -95,6 +138,10 @@ export interface TxFeeAttribution {
   vaultLockedAfterWei: bigint | null;
   /** Total block-level SponsorRegistry locked-balance reduction for this payer in this block. */
   vaultBlockDebitWei: bigint | null;
+  /** Per-sender sponsor budget/quota before and after this block (when readable). */
+  senderQuotaBeforeWei: bigint | null;
+  senderQuotaAfterWei: bigint | null;
+  senderQuotaDeltaWei: bigint | null;
   /** Logs emitted by the payer contract (authorization frame) vs execution body. */
   payerLogCount: number;
   bodyLogCount: number;
@@ -182,6 +229,9 @@ export async function auditTransactionFee(
       vaultLockedBeforeWei: null,
       vaultLockedAfterWei: null,
       vaultBlockDebitWei: null,
+      senderQuotaBeforeWei: null,
+      senderQuotaAfterWei: null,
+      senderQuotaDeltaWei: null,
       payerLogCount: 0,
       bodyLogCount: 0,
       authorizationLogs: [],
@@ -220,22 +270,74 @@ async function reconcileConfirmedTx(
   let vaultLockedBeforeWei: bigint | null = null;
   let vaultLockedAfterWei: bigint | null = null;
   let vaultBlockDebitWei: bigint | null = null;
+  let senderQuotaBeforeWei: bigint | null = null;
+  let senderQuotaAfterWei: bigint | null = null;
+  let senderQuotaDeltaWei: bigint | null = null;
 
   if (sponsored && payer) {
-    const [vBefore, vAfter] = await Promise.all([
+    const [vBefore, vAfter, qBefore, qAfter] = await Promise.all([
       rpc.getVaultState(options.registryAddress, payer, prevBlock),
       rpc.getVaultState(options.registryAddress, payer, receipt.blockNumber),
+      rpc.tryReadSponsorQuota(payer, tx.from, prevBlock),
+      rpc.tryReadSponsorQuota(payer, tx.from, receipt.blockNumber),
     ]);
     vaultLockedBeforeWei = vBefore.lockedBalance;
     vaultLockedAfterWei = vAfter.lockedBalance;
     vaultBlockDebitWei = vBefore.lockedBalance - vAfter.lockedBalance;
+    if (qBefore && qAfter) {
+      senderQuotaBeforeWei = qBefore.value;
+      senderQuotaAfterWei = qAfter.value;
+      senderQuotaDeltaWei = qBefore.value - qAfter.value;
+    }
   }
 
   if (sponsored) {
+    // Distinguish Atlantic v0.19.0 on-chain sponsor decline (status=0, no payer auth log, sender paid gas, quota unchanged)
+    // from an approved sponsored tx whose target reverted (status=0, payer auth log present, sender paid 0 gas, quota decremented).
+    const sponsorDeclinedOnChain =
+      receipt.status === 0 && senderPaidGasWei > 0n && payerLogCount === 0;
+
+    if (sponsorDeclinedOnChain) {
+      const reconciled = senderPaidGasWei >= feeOwedWei && (senderQuotaDeltaWei === null || senderQuotaDeltaWei === 0n);
+      return {
+        txHash: tx.hash,
+        txType: receipt.type || tx.type,
+        isSponsored0x53: true,
+        status: receipt.status,
+        blockNumber: receipt.blockNumber,
+        transactionIndex: receipt.transactionIndex,
+        sender: tx.from,
+        to: tx.to,
+        valueWei: tx.value,
+        payer,
+        feeBearer: tx.from,
+        feeBearerRole: "SENDER_EOA",
+        attributionClass: "SPONSOR_DECLINED_ON_CHAIN",
+        gasUsed: receipt.gasUsed,
+        effectiveGasPriceWei: receipt.effectiveGasPrice,
+        feeOwedWei,
+        senderBalanceBeforeWei: senderBefore,
+        senderBalanceAfterWei: senderAfter,
+        senderBalanceDecreaseWei,
+        senderPaidGasWei,
+        vaultLockedBeforeWei,
+        vaultLockedAfterWei,
+        vaultBlockDebitWei,
+        senderQuotaBeforeWei,
+        senderQuotaAfterWei,
+        senderQuotaDeltaWei,
+        payerLogCount,
+        bodyLogCount,
+        authorizationLogs,
+        reconciled,
+        explanation: `Sponsor ${payer ?? "(unspecified)"} DECLINED 0x53 tx on-chain (status=0, 0 payer auth logs, sender quota unchanged). Per Atlantic v0.19.0 rules, sender EOA ${tx.from} paid ${formatEther(senderPaidGasWei)} PROS gas directly.`,
+      };
+    }
+
     const attributionClass: FeeAttributionClass =
       receipt.status === 1 ? "SPONSORED_SUCCESS" : "SPONSORED_APP_REVERT";
 
-    // On a 0x53 tx, sender's ordinary EOA balance pays 0 gas (assuming no other sender txs in same block).
+    // On an approved 0x53 tx, sender's ordinary EOA balance pays 0 gas (assuming no other sender txs in same block).
     const senderPaidZeroGas = senderPaidGasWei === 0n;
     const vaultSettledAtLeastOwed =
       vaultBlockDebitWei === null ? true : vaultBlockDebitWei >= feeOwedWei;
@@ -243,14 +345,14 @@ async function reconcileConfirmedTx(
 
     const baseDesc =
       receipt.status === 1
-        ? `Sponsored 0x53 tx SUCCEEDED. Fee (${formatEther(feeOwedWei)} PHRS) charged to payer vault ${payer ?? "(unspecified)"}, sender ordinary EOA paid ${formatEther(senderPaidGasWei)} PHRS gas.`
-        : `Sponsored 0x53 tx REVERTED at application level (status=0). Per Pharos 0x53 spec, payer vault ${payer ?? "(unspecified)"} STILL owes ${formatEther(feeOwedWei)} PHRS and sponsor quota was consumed; sender ordinary EOA paid ${formatEther(senderPaidGasWei)} PHRS gas.`;
+        ? `Sponsored 0x53 tx SUCCEEDED. Fee (${formatEther(feeOwedWei)} PROS) charged to payer vault ${payer ?? "(unspecified)"}, sender ordinary EOA paid ${formatEther(senderPaidGasWei)} PROS gas.`
+        : `Sponsored 0x53 tx REVERTED at application level (status=0) AFTER willPay approval (${payerLogCount} payer auth log). Per Pharos 0x53 spec, payer vault ${payer ?? "(unspecified)"} STILL owes ${formatEther(feeOwedWei)} PROS and sponsor quota was consumed; sender ordinary EOA paid ${formatEther(senderPaidGasWei)} PROS gas.`;
 
     const settlementNote =
       vaultBlockDebitWei !== null
         ? vaultBlockDebitWei === feeOwedWei
-          ? ` Exact block-level vault debit matched feeOwed (${formatEther(vaultBlockDebitWei)} PHRS).`
-          : ` Block-level vault debit was ${formatEther(vaultBlockDebitWei)} PHRS (shared vault may include other txs in block ${receipt.blockNumber}).`
+          ? ` Exact block-level vault debit matched feeOwed (${formatEther(vaultBlockDebitWei)} PROS).`
+          : ` Block-level vault debit was ${formatEther(vaultBlockDebitWei)} PROS (shared vault may include other txs in block ${receipt.blockNumber}).`
         : " Payer address not exposed by RPC; supply --payer for vault settlement cross-check.";
 
     return {
@@ -277,6 +379,9 @@ async function reconcileConfirmedTx(
       vaultLockedBeforeWei,
       vaultLockedAfterWei,
       vaultBlockDebitWei,
+      senderQuotaBeforeWei,
+      senderQuotaAfterWei,
+      senderQuotaDeltaWei,
       payerLogCount,
       bodyLogCount,
       authorizationLogs,
@@ -311,6 +416,9 @@ async function reconcileConfirmedTx(
     vaultLockedBeforeWei: null,
     vaultLockedAfterWei: null,
     vaultBlockDebitWei: null,
+    senderQuotaBeforeWei: null,
+    senderQuotaAfterWei: null,
+    senderQuotaDeltaWei: null,
     payerLogCount: 0,
     bodyLogCount: receipt.logs.length,
     authorizationLogs: [],
@@ -328,7 +436,7 @@ export function reconcileBlockSettlements(
 ): BlockSettlementReconciliation[] {
   const groups = new Map<string, TxFeeAttribution[]>();
   for (const a of audits) {
-    if (!a.isSponsored0x53 || !a.payer || a.blockNumber === null) continue;
+    if (!a.isSponsored0x53 || a.feeBearerRole !== "SPONSOR_VAULT" || !a.payer || a.blockNumber === null) continue;
     const key = `${a.blockNumber.toString()}:${a.payer.toLowerCase()}`;
     const list = groups.get(key) ?? [];
     list.push(a);

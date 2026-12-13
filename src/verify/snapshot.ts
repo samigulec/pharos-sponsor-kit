@@ -35,7 +35,7 @@ export async function captureSnapshot(
 
   const sponsorTargets: Array<{ label: string; address: Address }> = [
     { label: "WarmupSponsor (FaucetSponsor)", address: config.warmupSponsorAddress },
-    { label: "CoreSponsor (TargetedSponsor)", address: config.coreSponsorAddress },
+    { label: "ChallengeSponsor (Step 2)", address: config.coreSponsorAddress },
   ];
   if (config.microPoolSponsorAddress) {
     sponsorTargets.push({ label: "MicroPoolSponsor", address: config.microPoolSponsorAddress });

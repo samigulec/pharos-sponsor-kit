@@ -17,6 +17,7 @@ import {
 
 export const SPONSOR_REGISTRY_ABI = parseAbi([
   "function lockedBalanceOf(address payer) view returns (uint256)",
+  "function maxGasPriceOf(address payer) view returns (uint256)",
   "function withdrawalOf(address payer) view returns (uint256 amount, uint256 unlockTime)",
   "function paused() view returns (bool)",
   "function cfg() view returns (address)",
@@ -29,11 +30,71 @@ export const ERC165_ABI = parseAbi([
 export const SPONSOR_VIEW_ABI = parseAbi([
   "function registry() view returns (address)",
   "function lockedBalance() view returns (uint256)",
+  "function remainingBudgetWei(address account) view returns (uint256)",
   "function allowanceOf(address account) view returns (uint256)",
   "function sponsoredTarget(address account) view returns (address)",
   "function quotaOf(address account) view returns (uint256)",
   "function usedCountOf(address account) view returns (uint256)",
+  "function maxGasLimitPerTx() view returns (uint64)",
 ]);
+
+export const CHALLENGE_DECISION_NAMES = [
+  "Approved",
+  "Paused",
+  "WrongChain",
+  "SenderMismatch",
+  "NotSingleCall",
+  "WrongTarget",
+  "NonZeroValue",
+  "WrongSelector",
+  "GasLimitTooHigh",
+  "InsufficientBudget",
+] as const;
+
+export const CHECK_PAYMENT_ABI = [
+  {
+    type: "function",
+    name: "checkPayment",
+    stateMutability: "view",
+    inputs: [
+      {
+        name: "ctx",
+        type: "tuple",
+        components: [
+          { name: "chainId", type: "uint256" },
+          { name: "sender", type: "address" },
+          { name: "nonce", type: "uint64" },
+          { name: "gasLimit", type: "uint64" },
+          { name: "maxFeePerGas", type: "uint256" },
+          { name: "maxPriorityFeePerGas", type: "uint256" },
+          {
+            name: "calls",
+            type: "tuple[]",
+            components: [
+              { name: "to", type: "address" },
+              { name: "value", type: "uint256" },
+              { name: "data", type: "bytes" },
+            ],
+          },
+          { name: "payerData", type: "bytes" },
+        ],
+      },
+    ],
+    outputs: [
+      { name: "decision", type: "uint8" },
+      { name: "reserveWei", type: "uint256" },
+      { name: "remainingWei", type: "uint256" },
+    ],
+  },
+] as const;
+
+export interface ChallengePolicyPreview {
+  decisionCode: number;
+  decisionName: string;
+  approved: boolean;
+  reserveWei: bigint;
+  remainingWei: bigint;
+}
 
 export interface RpcBlock {
   number: bigint;
@@ -93,6 +154,7 @@ export interface VaultState {
   registryPaused: boolean;
   payer: Address;
   lockedBalance: bigint;
+  maxGasPriceWei?: bigint;
   withdrawPendingAmount: bigint;
   withdrawUnlockTime: bigint;
   blockTag: string;
@@ -181,6 +243,15 @@ export interface PharosRpcClientLike {
     blockTag?: bigint | "latest"
   ): Promise<{ method: string; value: bigint } | null>;
   tryReadSponsorRegistry(sponsor: Address, blockTag?: bigint | "latest"): Promise<Address | null>;
+  tryCheckChallengePayment?(
+    sponsor: Address,
+    ctx: PaymentContextStruct,
+    blockTag?: bigint | "latest"
+  ): Promise<ChallengePolicyPreview | null>;
+  tryReadMaxGasLimitPerTx?(
+    sponsor: Address,
+    blockTag?: bigint | "latest"
+  ): Promise<bigint | null>;
 }
 
 export class PharosRpcClient implements PharosRpcClientLike {
@@ -428,7 +499,7 @@ export class PharosRpcClient implements PharosRpcClientLike {
     blockTag: bigint | "latest" = "latest"
   ): Promise<VaultState> {
     const tag = formatBlockTag(blockTag);
-    const [pausedRes, lockedRes, withdrawRes] = await Promise.all([
+    const [pausedRes, lockedRes, maxGasRes, withdrawRes] = await Promise.all([
       this.call(
         {
           to: registryAddress,
@@ -442,6 +513,17 @@ export class PharosRpcClient implements PharosRpcClientLike {
           data: encodeFunctionData({
             abi: SPONSOR_REGISTRY_ABI,
             functionName: "lockedBalanceOf",
+            args: [payer],
+          }),
+        },
+        blockTag
+      ),
+      this.call(
+        {
+          to: registryAddress,
+          data: encodeFunctionData({
+            abi: SPONSOR_REGISTRY_ABI,
+            functionName: "maxGasPriceOf",
             args: [payer],
           }),
         },
@@ -480,6 +562,15 @@ export class PharosRpcClient implements PharosRpcClientLike {
           }) as bigint)
         : 0n;
 
+    const maxGasPriceWei =
+      maxGasRes.ok && maxGasRes.data && maxGasRes.data.length === 66
+        ? (decodeFunctionResult({
+            abi: SPONSOR_REGISTRY_ABI,
+            functionName: "maxGasPriceOf",
+            data: maxGasRes.data,
+          }) as bigint)
+        : undefined;
+
     let withdrawPendingAmount = 0n;
     let withdrawUnlockTime = 0n;
     if (withdrawRes.ok && withdrawRes.data) {
@@ -497,6 +588,7 @@ export class PharosRpcClient implements PharosRpcClientLike {
       registryPaused,
       payer: getAddress(payer),
       lockedBalance,
+      maxGasPriceWei,
       withdrawPendingAmount,
       withdrawUnlockTime,
       blockTag: tag,
@@ -612,7 +704,7 @@ export class PharosRpcClient implements PharosRpcClientLike {
     account: Address,
     blockTag: bigint | "latest" = "latest"
   ): Promise<{ method: string; value: bigint } | null> {
-    for (const fn of ["allowanceOf", "quotaOf"] as const) {
+    for (const fn of ["remainingBudgetWei", "allowanceOf", "quotaOf"] as const) {
       const res = await this.call(
         {
           to: sponsor,
@@ -627,6 +719,61 @@ export class PharosRpcClient implements PharosRpcClientLike {
       if (res.ok && res.data && res.data.length === 66) {
         return { method: fn, value: hexToBigInt(res.data) };
       }
+    }
+    return null;
+  }
+
+  async tryCheckChallengePayment(
+    sponsor: Address,
+    ctx: PaymentContextStruct,
+    blockTag: bigint | "latest" = "latest"
+  ): Promise<ChallengePolicyPreview | null> {
+    const res = await this.call(
+      {
+        from: ctx.sender,
+        to: sponsor,
+        data: encodeFunctionData({
+          abi: CHECK_PAYMENT_ABI,
+          functionName: "checkPayment",
+          args: [ctx],
+        }),
+      },
+      blockTag
+    );
+    if (!res.ok || !res.data || res.data.length < 194) return null;
+    try {
+      const [decisionRaw, reserveWei, remainingWei] = decodeFunctionResult({
+        abi: CHECK_PAYMENT_ABI,
+        functionName: "checkPayment",
+        data: res.data,
+      }) as readonly [number, bigint, bigint];
+      const decisionCode = Number(decisionRaw);
+      const decisionName = CHALLENGE_DECISION_NAMES[decisionCode] ?? `Unknown(${decisionCode})`;
+      return {
+        decisionCode,
+        decisionName,
+        approved: decisionCode === 0,
+        reserveWei,
+        remainingWei,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  async tryReadMaxGasLimitPerTx(
+    sponsor: Address,
+    blockTag: bigint | "latest" = "latest"
+  ): Promise<bigint | null> {
+    const res = await this.call(
+      {
+        to: sponsor,
+        data: encodeFunctionData({ abi: SPONSOR_VIEW_ABI, functionName: "maxGasLimitPerTx" }),
+      },
+      blockTag
+    );
+    if (res.ok && res.data && res.data.length === 66) {
+      return hexToBigInt(res.data);
     }
     return null;
   }

@@ -149,6 +149,12 @@ All structured JSON evidence is saved under `artifacts/` and compiled into `repo
 
 ---
 
+## Confirmed On-Chain Verification Evidence (`cohort_29`)
+
+See **[reports/VERIFICATION_REPORT.md](reports/VERIFICATION_REPORT.md)** for the full initial & final account/quota snapshots, confirmed Atlantic PharosScan transaction hashes (Boundary A, Boundary B, and Account B controls), `QuotaReserved` authorization log breakdowns, and block-level `SponsorRegistry` settlement reconciliation.
+
+---
+
 ## Atlantic Testnet Reference Addresses
 
 | Resource | Address / URL |
@@ -158,7 +164,9 @@ All structured JSON evidence is saved under `artifacts/` and compiled into `repo
 | Explorer | `https://atlantic.pharosscan.xyz/` |
 | SponsorRegistry | `0x6971878d08a820dcd2ac83a879752788ade4f6c5` |
 | Warmup Sponsor (`FaucetSponsor`) | `0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356` |
-| Core Challenge Sponsor (`TargetedSponsor`) | `0x78e4F60a08118F57b63f063bAC296cC38a4adA66` |
+| Step 2 Challenge Sponsor (`ChallengeSponsor`) | `0xfa219F1493D5ee63cEbC266327E40F0A299D431B` |
+| Step 2 Reference App (`ReferenceApp`, `run(uint256)` = `0xa444f5e9`) | `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983` |
+| Public Example Sponsor (`TargetedSponsor`) | `0x78e4F60a08118F57b63f063bAC296cC38a4adA66` |
 
 ## Security & Hygiene
 

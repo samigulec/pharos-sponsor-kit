@@ -66,14 +66,14 @@ export async function getRecommendedFees(rpc: PharosRpcClientLike): Promise<{
   maxPriorityFeePerGas: bigint;
   maxFeePerGas: bigint;
 }> {
-  const [block, priority, gasPrice] = await Promise.all([
+  const [block, gasPrice] = await Promise.all([
     rpc.getBlock("latest"),
-    rpc.getMaxPriorityFeePerGas(),
     rpc.getGasPrice(),
   ]);
-  const baseFee = block.baseFeePerGas > 0n ? block.baseFeePerGas : gasPrice;
-  const maxPriorityFeePerGas = priority > 0n ? priority : 1_000_000_000n;
-  const maxFeePerGas = baseFee * 2n + maxPriorityFeePerGas;
+  const baseFee = block.baseFeePerGas > 0n ? block.baseFeePerGas : gasPrice > 0n ? gasPrice : 1_000_000_000n;
+  // Atlantic defaults to 0 tip and 1 gwei base fee; keeping maxFeePerGas tight avoids over-reserving quota.
+  const maxPriorityFeePerGas = 0n;
+  const maxFeePerGas = baseFee >= 1_000_000_000n ? baseFee : 1_000_000_000n;
   return { baseFeePerGas: baseFee, maxPriorityFeePerGas, maxFeePerGas };
 }
 

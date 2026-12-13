@@ -126,7 +126,10 @@ export async function runBoundaryA(
     }
 
     const passed = params.expectedBlocked
-      ? !sent.rpcAccepted || !audit || audit.status === 0
+      ? !sent.rpcAccepted ||
+        !audit ||
+        (audit.attributionClass === "SPONSOR_DECLINED_ON_CHAIN" &&
+          (audit.senderQuotaDeltaWei === null || audit.senderQuotaDeltaWei === 0n))
       : sent.rpcAccepted && audit?.attributionClass === "SPONSORED_SUCCESS" && audit.reconciled;
 
     cases.push({
@@ -159,37 +162,37 @@ export async function runBoundaryA(
     to: refApp,
     data: validCalldata,
     value: 0n,
-    gasLimit: 250_000n,
+    gasLimit: 150_000n,
     payerData: spoofedPayerData,
     expectedBlocked: true,
   });
 
-  // A2: Account A tampers with target / selector
+  // A2: Account A tampers with function selector — calls ReferenceApp.ping() (0x5c36b186) instead of run(uint256)
   await runCase({
     id: "A2_SELECTOR_TAMPER",
-    description: "Account A calls an unpermitted function selector (0xdeadbeef) on reference app.",
+    description: "Account A calls unpermitted selector ping() (0x5c36b186) on ReferenceApp.",
     actor: "Account A",
     senderKey: keyA,
     senderAddr: addrA,
     to: refApp,
-    data: "0xdeadbeef0000000000000000000000000000000000000000000000000000000000000001",
+    data: "0x5c36b186",
     value: 0n,
-    gasLimit: 250_000n,
+    gasLimit: 150_000n,
     payerData: config.accountAPayerData,
     expectedBlocked: true,
   });
 
-  // A3: Account A sends unauthorized nonzero value + oversized gas limit (15M < 20M RPC cap, exceeds sponsor policy cap)
+  // A3: Account A sends unauthorized nonzero value (1 wei) + gasLimit exceeding ChallengeSponsor 300k cap
   await runCase({
     id: "A3_NONZERO_VALUE_AND_GAS_CAP",
-    description: "Account A attempts unauthorized nonzero msg.value (1 wei) and inflated gasLimit (15M).",
+    description: "Account A attempts unauthorized nonzero msg.value (1 wei) and gasLimit (350k > 300k cap).",
     actor: "Account A",
     senderKey: keyA,
     senderAddr: addrA,
     to: refApp,
     data: validCalldata,
     value: 1n,
-    gasLimit: 15_000_000n,
+    gasLimit: 350_000n,
     payerData: config.accountAPayerData,
     expectedBlocked: true,
   });
@@ -204,7 +207,7 @@ export async function runBoundaryA(
     to: refApp,
     data: encodeReferenceAppCall(config.referenceAppFunctionSig, 42n),
     value: 0n,
-    gasLimit: 250_000n,
+    gasLimit: 150_000n,
     payerData: config.accountBPayerData,
     expectedBlocked: false,
   });

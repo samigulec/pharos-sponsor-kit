@@ -177,6 +177,56 @@ describe("Receipt Parser & Fee-Attribution Auditor", () => {
     expect(audit.reconciled).toBe(true);
   });
 
+  it("distinguishes SPONSOR_DECLINED_ON_CHAIN (status=0, 0 auth logs, sender paid gas) from SPONSORED_APP_REVERT", async () => {
+    const gasUsed = 38_000n;
+    const effPrice = 1_000_000_000n;
+    const fee = gasUsed * effPrice;
+
+    const rpc = makeAuditRpc({
+      tx: {
+        hash: TX_HASH,
+        type: "0x53",
+        from: SENDER,
+        to: TARGET,
+        nonce: 1n,
+        value: 0n,
+        gas: 150_000n,
+        input: "0xa444f5e9",
+        blockNumber: 505n,
+        transactionIndex: 0,
+        payer: PAYER,
+        raw: {},
+      },
+      receipt: {
+        transactionHash: TX_HASH,
+        type: "0x53",
+        from: SENDER,
+        to: TARGET,
+        payer: PAYER,
+        blockNumber: 505n,
+        blockHash: ("0x" + "ee".repeat(32)) as Hex,
+        transactionIndex: 0,
+        status: 0,
+        gasUsed,
+        cumulativeGasUsed: gasUsed,
+        effectiveGasPrice: effPrice,
+        logs: [], // NO QuotaReserved log emitted
+        raw: {},
+      },
+      senderBalanceBefore: 10n ** 18n,
+      senderBalanceAfter: 10n ** 18n - fee, // sender paid gas on sponsor decline
+      vaultBefore: 410n * 10n ** 18n,
+      vaultAfter: 410n * 10n ** 18n,
+    });
+
+    const audit = await auditTransactionFee(rpc, TX_HASH, { registryAddress: REGISTRY });
+    expect(audit.attributionClass).toBe("SPONSOR_DECLINED_ON_CHAIN");
+    expect(audit.feeBearerRole).toBe("SENDER_EOA");
+    expect(audit.senderPaidGasWei).toBe(fee);
+    expect(audit.payerLogCount).toBe(0);
+    expect(audit.reconciled).toBe(true);
+  });
+
   it("reconciles SELF_PAID_DIRECT (0x02): sender EOA directly pays gas", async () => {
     const gasUsed = 42_000n;
     const effPrice = 2_000_000_000n;

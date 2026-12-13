@@ -1,0 +1,941 @@
+{
+  "executedAt": "2026-12-13T23:00:01.132Z",
+  "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+  "referenceApp": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+  "snapshotBefore": {
+    "capturedAt": "2026-12-13T22:59:16.481Z",
+    "label": "boundary_b_before",
+    "chainId": "688689",
+    "blockNumber": "34588783",
+    "baseFeePerGasWei": "1000000000",
+    "sponsors": [
+      {
+        "label": "WarmupSponsor (FaucetSponsor)",
+        "sponsor": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+        "kind": "CONTRACT",
+        "vault": {
+          "registryAddress": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+          "registryPaused": false,
+          "payer": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+          "lockedBalance": "999953602526000000000",
+          "maxGasPriceWei": "20000000000",
+          "withdrawPendingAmount": "0",
+          "withdrawUnlockTime": "0",
+          "blockTag": "latest"
+        },
+        "erc165": {
+          "hasCode": true,
+          "erc165Supported": false,
+          "invalidIdRejected": false,
+          "isponsorSupported": false,
+          "compliant": false,
+          "details": [
+            "Probe 1 supportsInterface(0x01ffc9a7) == true: FAIL (execution reverted: )",
+            "Probe 2 supportsInterface(0xffffffff) == false: FAIL (execution reverted: )",
+            "Probe 3 supportsInterface(0x1e0cf379) == true: FAIL (execution reverted: )"
+          ]
+        },
+        "status": "HEALTHY",
+        "alerts": [
+          "Contract sponsor does not pass all 3 SponsorRegistry ERC-165 probes (new top-ups require ERC-165 compliance under the Pharos 0x53 EIP)."
+        ]
+      },
+      {
+        "label": "ChallengeSponsor (Step 2)",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "kind": "CONTRACT",
+        "vault": {
+          "registryAddress": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+          "registryPaused": false,
+          "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+          "lockedBalance": "409992601020000000000",
+          "maxGasPriceWei": "20000000000",
+          "withdrawPendingAmount": "0",
+          "withdrawUnlockTime": "0",
+          "blockTag": "latest"
+        },
+        "erc165": {
+          "hasCode": true,
+          "erc165Supported": false,
+          "invalidIdRejected": false,
+          "isponsorSupported": false,
+          "compliant": false,
+          "details": [
+            "Probe 1 supportsInterface(0x01ffc9a7) == true: FAIL (execution reverted: )",
+            "Probe 2 supportsInterface(0xffffffff) == false: FAIL (execution reverted: )",
+            "Probe 3 supportsInterface(0x1e0cf379) == true: FAIL (execution reverted: )"
+          ]
+        },
+        "status": "HEALTHY",
+        "alerts": [
+          "Contract sponsor does not pass all 3 SponsorRegistry ERC-165 probes (new top-ups require ERC-165 compliance under the Pharos 0x53 EIP)."
+        ]
+      }
+    ],
+    "accounts": [
+      {
+        "label": "Account A",
+        "address": "0xC8ADc73c066E6Ae4A43fB317CA64e9D6a4C9e7a9",
+        "balanceWei": "19923618000000000",
+        "balancePhrs": "0.019923618",
+        "nonce": "3",
+        "codeSizeBytes": 0,
+        "quotas": {
+          "WarmupSponsor (FaucetSponsor)": null,
+          "ChallengeSponsor (Step 2)": {
+            "method": "remainingBudgetWei",
+            "value": "20000000000000000"
+          }
+        }
+      },
+      {
+        "label": "Account B",
+        "address": "0x6342386A8B6e9D205885344c23c5411F2Afc4490",
+        "balanceWei": "19979000000000000",
+        "balancePhrs": "0.019979",
+        "nonce": "2",
+        "codeSizeBytes": 0,
+        "quotas": {
+          "WarmupSponsor (FaucetSponsor)": null,
+          "ChallengeSponsor (Step 2)": {
+            "method": "remainingBudgetWei",
+            "value": "9850000000000000"
+          }
+        }
+      },
+      {
+        "label": "Account C",
+        "address": "0x564B4d3B9c2B3C1D67e055EF4136bbc96AaCC06a",
+        "balanceWei": "19950020000000000",
+        "balancePhrs": "0.01995002",
+        "nonce": "2",
+        "codeSizeBytes": 0,
+        "quotas": {
+          "WarmupSponsor (FaucetSponsor)": null,
+          "ChallengeSponsor (Step 2)": {
+            "method": "remainingBudgetWei",
+            "value": "0"
+          }
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "B1_SPONSORED_SUCCESS",
+      "description": "Account A valid sponsored call (arg=7): sponsor pays gas, sender pays 0 gas.",
+      "actor": "Account A",
+      "preflight": {
+        "verdict": "WARN",
+        "sender": "0xC8ADc73c066E6Ae4A43fB317CA64e9D6a4C9e7a9",
+        "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "payerKind": "CONTRACT",
+        "intrinsicGas": "21204",
+        "willPayEstimatedGas": "47732",
+        "bodyEstimatedGas": "29022",
+        "recommendedGasLimit": "92104",
+        "vault": {
+          "registryAddress": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+          "registryPaused": false,
+          "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+          "lockedBalance": "409992601020000000000",
+          "maxGasPriceWei": "20000000000",
+          "withdrawPendingAmount": "0",
+          "withdrawUnlockTime": "0",
+          "blockTag": "latest"
+        },
+        "policyPreview": {
+          "decisionCode": 0,
+          "decisionName": "Approved",
+          "approved": true,
+          "reserveWei": "150000000000000",
+          "remainingWei": "20000000000000000"
+        },
+        "checks": [
+          {
+            "code": "STRUCTURAL_VALID",
+            "severity": "PASS",
+            "message": "0x53 transaction fields satisfy uint64/uint256/payer constraints."
+          },
+          {
+            "code": "CHAIN_ID_OK",
+            "severity": "PASS",
+            "message": "Chain ID matches Atlantic Testnet (688689)."
+          },
+          {
+            "code": "NONCE_OK",
+            "severity": "PASS",
+            "message": "Sender nonce (3) matches on-chain state."
+          },
+          {
+            "code": "SENDER_ACTIVATED",
+            "severity": "PASS",
+            "message": "Sender account is activated on-chain (nonce=3, balance=0.019923618 PHRS)."
+          },
+          {
+            "code": "SENDER_VALUE_BALANCE_OK",
+            "severity": "PASS",
+            "message": "Sender balance covers msg.value (0 PHRS)."
+          },
+          {
+            "code": "FEE_FLOOR_OK",
+            "severity": "PASS",
+            "message": "maxFeePerGas (1000000000) >= baseFeePerGas (1000000000) and >= maxPriorityFeePerGas (0)."
+          },
+          {
+            "code": "INTRINSIC_GAS_OK",
+            "severity": "PASS",
+            "message": "gasLimit (150000) covers intrinsic gas (21204)."
+          },
+          {
+            "code": "VAULT_FUNDED",
+            "severity": "PASS",
+            "message": "SponsorRegistry vault locked balance is 409.99260102 PHRS with 0 pending withdrawals.",
+            "details": {
+              "lockedBalanceWei": "409992601020000000000"
+            }
+          },
+          {
+            "code": "VAULT_LOW_HEADROOM",
+            "severity": "WARN",
+            "message": "Vault headroom ratio (1.02x) is below warning threshold (1.25x)."
+          },
+          {
+            "code": "POLICY_PREVIEW_APPROVED",
+            "severity": "PASS",
+            "message": "Sponsor checkPayment() => Approved (reserve=0.00015 PROS, available=0.02 PROS).",
+            "details": {
+              "decision": "Approved",
+              "reserveWei": "150000000000000",
+              "remainingWei": "20000000000000000"
+            }
+          },
+          {
+            "code": "WILL_PAY_APPROVED",
+            "severity": "PASS",
+            "message": "Contract payer willPay(PaymentContext) returned canonical true (0x...01).",
+            "details": {
+              "willPayEstimatedGas": "47732"
+            }
+          },
+          {
+            "code": "BODY_SIMULATION_OK",
+            "severity": "PASS",
+            "message": "Target execution body succeeded in eth_call simulation."
+          },
+          {
+            "code": "GAS_SIZING_OK",
+            "severity": "PASS",
+            "message": "gasLimit (150000) safely covers estimated total execution (76754; recommended 92104)."
+          }
+        ],
+        "protocolNote": "Preflight checks reduce avoidable failures before broadcast, but do not alter the Pharos protocol rule that any included 0x53 application revert still consumes sponsor quota and charges gas to the payer."
+      },
+      "rpcAccepted": true,
+      "txHash": "0xc970920c2425ac6066dbba381bd1b7c300db5741ab73a217e4d3677257bc55f6",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0xc970920c2425ac6066dbba381bd1b7c300db5741ab73a217e4d3677257bc55f6",
+      "audit": {
+        "txHash": "0xc970920c2425ac6066dbba381bd1b7c300db5741ab73a217e4d3677257bc55f6",
+        "txType": "0x53",
+        "isSponsored0x53": true,
+        "status": 1,
+        "blockNumber": "34588801",
+        "transactionIndex": 0,
+        "sender": "0xC8ADc73c066E6Ae4A43fB317CA64e9D6a4C9e7a9",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "valueWei": "0",
+        "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "feeBearer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "feeBearerRole": "SPONSOR_VAULT",
+        "attributionClass": "SPONSORED_SUCCESS",
+        "gasUsed": "34266",
+        "effectiveGasPriceWei": "1000000000",
+        "feeOwedWei": "34266000000000",
+        "senderBalanceBeforeWei": "19923618000000000",
+        "senderBalanceAfterWei": "19923618000000000",
+        "senderBalanceDecreaseWei": "0",
+        "senderPaidGasWei": "0",
+        "vaultLockedBeforeWei": "409992601020000000000",
+        "vaultLockedAfterWei": "409992566754000000000",
+        "vaultBlockDebitWei": "34266000000000",
+        "senderQuotaBeforeWei": "20000000000000000",
+        "senderQuotaAfterWei": "19850000000000000",
+        "senderQuotaDeltaWei": "150000000000000",
+        "payerLogCount": 1,
+        "bodyLogCount": 0,
+        "authorizationLogs": [
+          {
+            "contract": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+            "logIndex": 0,
+            "kind": "CHALLENGE_QUOTA_RESERVED",
+            "sender": "0xC8ADc73c066E6Ae4A43fB317CA64e9D6a4C9e7a9",
+            "nonce": "3",
+            "reservedCostWei": "150000000000000",
+            "remainingAllowanceWei": "19850000000000000",
+            "topic0": "0x4efe7c07b1c032b2c32c584cfba83ea44201aebdfc312825258a9961cceba599"
+          }
+        ],
+        "reconciled": true,
+        "explanation": "Sponsored 0x53 tx SUCCEEDED. Fee (0.000034266 PROS) charged to payer vault 0xfa219F1493D5ee63cEbC266327E40F0A299D431B, sender ordinary EOA paid 0 PROS gas. Exact block-level vault debit matched feeOwed (0.000034266 PROS)."
+      },
+      "passed": true
+    },
+    {
+      "id": "B2_SPONSORED_APP_REVERT",
+      "description": "Account A application-level revert (arg=0): Preflight Guard flags BODY_REVERT_RISK; intentional broadcast proves payer STILL pays gas & quota is consumed.",
+      "actor": "Account A",
+      "preflight": {
+        "verdict": "BLOCK",
+        "sender": "0xC8ADc73c066E6Ae4A43fB317CA64e9D6a4C9e7a9",
+        "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "payerKind": "CONTRACT",
+        "intrinsicGas": "21192",
+        "willPayEstimatedGas": "47717",
+        "vault": {
+          "registryAddress": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+          "registryPaused": false,
+          "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+          "lockedBalance": "409992566754000000000",
+          "maxGasPriceWei": "20000000000",
+          "withdrawPendingAmount": "0",
+          "withdrawUnlockTime": "0",
+          "blockTag": "latest"
+        },
+        "policyPreview": {
+          "decisionCode": 0,
+          "decisionName": "Approved",
+          "approved": true,
+          "reserveWei": "150000000000000",
+          "remainingWei": "19850000000000000"
+        },
+        "checks": [
+          {
+            "code": "STRUCTURAL_VALID",
+            "severity": "PASS",
+            "message": "0x53 transaction fields satisfy uint64/uint256/payer constraints."
+          },
+          {
+            "code": "CHAIN_ID_OK",
+            "severity": "PASS",
+            "message": "Chain ID matches Atlantic Testnet (688689)."
+          },
+          {
+            "code": "NONCE_OK",
+            "severity": "PASS",
+            "message": "Sender nonce (4) matches on-chain state."
+          },
+          {
+            "code": "SENDER_ACTIVATED",
+            "severity": "PASS",
+            "message": "Sender account is activated on-chain (nonce=4, balance=0.019923618 PHRS)."
+          },
+          {
+            "code": "SENDER_VALUE_BALANCE_OK",
+            "severity": "PASS",
+            "message": "Sender balance covers msg.value (0 PHRS)."
+          },
+          {
+            "code": "FEE_FLOOR_OK",
+            "severity": "PASS",
+            "message": "maxFeePerGas (1000000000) >= baseFeePerGas (1000000000) and >= maxPriorityFeePerGas (0)."
+          },
+          {
+            "code": "INTRINSIC_GAS_OK",
+            "severity": "PASS",
+            "message": "gasLimit (150000) covers intrinsic gas (21192)."
+          },
+          {
+            "code": "VAULT_FUNDED",
+            "severity": "PASS",
+            "message": "SponsorRegistry vault locked balance is 409.992566754 PHRS with 0 pending withdrawals.",
+            "details": {
+              "lockedBalanceWei": "409992566754000000000"
+            }
+          },
+          {
+            "code": "VAULT_LOW_HEADROOM",
+            "severity": "WARN",
+            "message": "Vault headroom ratio (1.02x) is below warning threshold (1.25x)."
+          },
+          {
+            "code": "POLICY_PREVIEW_APPROVED",
+            "severity": "PASS",
+            "message": "Sponsor checkPayment() => Approved (reserve=0.00015 PROS, available=0.01985 PROS).",
+            "details": {
+              "decision": "Approved",
+              "reserveWei": "150000000000000",
+              "remainingWei": "19850000000000000"
+            }
+          },
+          {
+            "code": "WILL_PAY_APPROVED",
+            "severity": "PASS",
+            "message": "Contract payer willPay(PaymentContext) returned canonical true (0x...01).",
+            "details": {
+              "willPayEstimatedGas": "47717"
+            }
+          },
+          {
+            "code": "BODY_REVERT_RISK",
+            "severity": "BLOCK",
+            "message": "Target call reverted in preflight (ZeroInput()). Broadcasting would pass willPay and STILL consume sponsor quota and gas!",
+            "details": {
+              "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+              "selector": "0xa444f5e9",
+              "revertReason": "ZeroInput()"
+            }
+          }
+        ],
+        "protocolNote": "Preflight checks reduce avoidable failures before broadcast, but do not alter the Pharos protocol rule that any included 0x53 application revert still consumes sponsor quota and charges gas to the payer."
+      },
+      "rpcAccepted": true,
+      "txHash": "0x27d3eba0626ec9310131430e0dab552cc64f70fcca2f17ee2d5837b180f4fca1",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x27d3eba0626ec9310131430e0dab552cc64f70fcca2f17ee2d5837b180f4fca1",
+      "audit": {
+        "txHash": "0x27d3eba0626ec9310131430e0dab552cc64f70fcca2f17ee2d5837b180f4fca1",
+        "txType": "0x53",
+        "isSponsored0x53": true,
+        "status": 0,
+        "blockNumber": "34588812",
+        "transactionIndex": 0,
+        "sender": "0xC8ADc73c066E6Ae4A43fB317CA64e9D6a4C9e7a9",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "valueWei": "0",
+        "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "feeBearer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "feeBearerRole": "SPONSOR_VAULT",
+        "attributionClass": "SPONSORED_APP_REVERT",
+        "gasUsed": "34233",
+        "effectiveGasPriceWei": "1000000000",
+        "feeOwedWei": "34233000000000",
+        "senderBalanceBeforeWei": "19923618000000000",
+        "senderBalanceAfterWei": "19923618000000000",
+        "senderBalanceDecreaseWei": "0",
+        "senderPaidGasWei": "0",
+        "vaultLockedBeforeWei": "409992566754000000000",
+        "vaultLockedAfterWei": "409992532521000000000",
+        "vaultBlockDebitWei": "34233000000000",
+        "senderQuotaBeforeWei": "19850000000000000",
+        "senderQuotaAfterWei": "19700000000000000",
+        "senderQuotaDeltaWei": "150000000000000",
+        "payerLogCount": 1,
+        "bodyLogCount": 0,
+        "authorizationLogs": [
+          {
+            "contract": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+            "logIndex": 0,
+            "kind": "CHALLENGE_QUOTA_RESERVED",
+            "sender": "0xC8ADc73c066E6Ae4A43fB317CA64e9D6a4C9e7a9",
+            "nonce": "4",
+            "reservedCostWei": "150000000000000",
+            "remainingAllowanceWei": "19700000000000000",
+            "topic0": "0x4efe7c07b1c032b2c32c584cfba83ea44201aebdfc312825258a9961cceba599"
+          }
+        ],
+        "reconciled": true,
+        "explanation": "Sponsored 0x53 tx REVERTED at application level (status=0) AFTER willPay approval (1 payer auth log). Per Pharos 0x53 spec, payer vault 0xfa219F1493D5ee63cEbC266327E40F0A299D431B STILL owes 0.000034233 PROS and sponsor quota was consumed; sender ordinary EOA paid 0 PROS gas. Exact block-level vault debit matched feeOwed (0.000034233 PROS)."
+      },
+      "passed": true
+    },
+    {
+      "id": "B3_SELF_PAID_DIRECT_WILLPAY",
+      "description": "Interleaved self-paid EIP-1559 direct call to sponsor.willPay(): sender EOA pays gas directly.",
+      "actor": "Account A",
+      "rpcAccepted": true,
+      "txHash": "0x3f8b84dcfdf163387c255af5aec6e0b22c961489246494c7c95f6bedec042bd1",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x3f8b84dcfdf163387c255af5aec6e0b22c961489246494c7c95f6bedec042bd1",
+      "audit": {
+        "txHash": "0x3f8b84dcfdf163387c255af5aec6e0b22c961489246494c7c95f6bedec042bd1",
+        "txType": "0x2",
+        "isSponsored0x53": false,
+        "status": 1,
+        "blockNumber": "34588817",
+        "transactionIndex": 0,
+        "sender": "0xC8ADc73c066E6Ae4A43fB317CA64e9D6a4C9e7a9",
+        "to": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "valueWei": "0",
+        "payer": null,
+        "feeBearer": "0xC8ADc73c066E6Ae4A43fB317CA64e9D6a4C9e7a9",
+        "feeBearerRole": "SENDER_EOA",
+        "attributionClass": "SELF_PAID_DIRECT",
+        "gasUsed": "36865",
+        "effectiveGasPriceWei": "1000000000",
+        "feeOwedWei": "36865000000000",
+        "senderBalanceBeforeWei": "19923618000000000",
+        "senderBalanceAfterWei": "19886753000000000",
+        "senderBalanceDecreaseWei": "36865000000000",
+        "senderPaidGasWei": "36865000000000",
+        "vaultLockedBeforeWei": null,
+        "vaultLockedAfterWei": null,
+        "vaultBlockDebitWei": null,
+        "senderQuotaBeforeWei": null,
+        "senderQuotaAfterWei": null,
+        "senderQuotaDeltaWei": null,
+        "payerLogCount": 0,
+        "bodyLogCount": 1,
+        "authorizationLogs": [],
+        "reconciled": true,
+        "explanation": "Self-paid direct transaction (type 0x2, status=1). Sender EOA 0xC8ADc73c066E6Ae4A43fB317CA64e9D6a4C9e7a9 directly paid 0.000036865 PHRS gas (observed EOA gas delta: 0.000036865 PHRS)."
+      },
+      "passed": true
+    },
+    {
+      "id": "B4_REJECTED_ACCOUNT_C",
+      "description": "Account C (zero budget) sponsored request declined (no QuotaReserved log; sender C pays gas if included on-chain, 0 sponsor quota used).",
+      "actor": "Account C",
+      "preflight": {
+        "verdict": "BLOCK",
+        "sender": "0x564B4d3B9c2B3C1D67e055EF4136bbc96AaCC06a",
+        "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "payerKind": "CONTRACT",
+        "intrinsicGas": "21204",
+        "willPayEstimatedGas": "41218",
+        "bodyEstimatedGas": "29022",
+        "recommendedGasLimit": "84288",
+        "vault": {
+          "registryAddress": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+          "registryPaused": false,
+          "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+          "lockedBalance": "409992532521000000000",
+          "maxGasPriceWei": "20000000000",
+          "withdrawPendingAmount": "0",
+          "withdrawUnlockTime": "0",
+          "blockTag": "latest"
+        },
+        "policyPreview": {
+          "decisionCode": 9,
+          "decisionName": "InsufficientBudget",
+          "approved": false,
+          "reserveWei": "150000000000000",
+          "remainingWei": "0"
+        },
+        "checks": [
+          {
+            "code": "STRUCTURAL_VALID",
+            "severity": "PASS",
+            "message": "0x53 transaction fields satisfy uint64/uint256/payer constraints."
+          },
+          {
+            "code": "CHAIN_ID_OK",
+            "severity": "PASS",
+            "message": "Chain ID matches Atlantic Testnet (688689)."
+          },
+          {
+            "code": "NONCE_OK",
+            "severity": "PASS",
+            "message": "Sender nonce (2) matches on-chain state."
+          },
+          {
+            "code": "SENDER_ACTIVATED",
+            "severity": "PASS",
+            "message": "Sender account is activated on-chain (nonce=2, balance=0.01995002 PHRS)."
+          },
+          {
+            "code": "SENDER_VALUE_BALANCE_OK",
+            "severity": "PASS",
+            "message": "Sender balance covers msg.value (0 PHRS)."
+          },
+          {
+            "code": "FEE_FLOOR_OK",
+            "severity": "PASS",
+            "message": "maxFeePerGas (1000000000) >= baseFeePerGas (1000000000) and >= maxPriorityFeePerGas (0)."
+          },
+          {
+            "code": "INTRINSIC_GAS_OK",
+            "severity": "PASS",
+            "message": "gasLimit (150000) covers intrinsic gas (21204)."
+          },
+          {
+            "code": "VAULT_FUNDED",
+            "severity": "PASS",
+            "message": "SponsorRegistry vault locked balance is 409.992532521 PHRS with 0 pending withdrawals.",
+            "details": {
+              "lockedBalanceWei": "409992532521000000000"
+            }
+          },
+          {
+            "code": "VAULT_LOW_HEADROOM",
+            "severity": "WARN",
+            "message": "Vault headroom ratio (1.02x) is below warning threshold (1.25x)."
+          },
+          {
+            "code": "POLICY_PREVIEW_INSUFFICIENTBUDGET",
+            "severity": "BLOCK",
+            "message": "Sponsor checkPayment() => InsufficientBudget (reserve=0.00015 PROS, available=0 PROS).",
+            "details": {
+              "decision": "InsufficientBudget",
+              "reserveWei": "150000000000000",
+              "remainingWei": "0"
+            }
+          },
+          {
+            "code": "WILL_PAY_REJECTED",
+            "severity": "BLOCK",
+            "message": "Contract payer willPay(PaymentContext) returned false (checkPayment reason: InsufficientBudget)."
+          },
+          {
+            "code": "BODY_SIMULATION_OK",
+            "severity": "PASS",
+            "message": "Target execution body succeeded in eth_call simulation."
+          },
+          {
+            "code": "GAS_SIZING_OK",
+            "severity": "PASS",
+            "message": "gasLimit (150000) safely covers estimated total execution (70240; recommended 84288)."
+          }
+        ],
+        "protocolNote": "Preflight checks reduce avoidable failures before broadcast, but do not alter the Pharos protocol rule that any included 0x53 application revert still consumes sponsor quota and charges gas to the payer."
+      },
+      "rpcAccepted": true,
+      "txHash": "0x1247b76f88c74cf3b5ae67f019158ed2f585bcd758ddf6c4831e1687023a4421",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x1247b76f88c74cf3b5ae67f019158ed2f585bcd758ddf6c4831e1687023a4421",
+      "audit": {
+        "txHash": "0x1247b76f88c74cf3b5ae67f019158ed2f585bcd758ddf6c4831e1687023a4421",
+        "txType": "0x53",
+        "isSponsored0x53": true,
+        "status": 0,
+        "blockNumber": "34588827",
+        "transactionIndex": 0,
+        "sender": "0x564B4d3B9c2B3C1D67e055EF4136bbc96AaCC06a",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "valueWei": "0",
+        "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "feeBearer": "0x564B4d3B9c2B3C1D67e055EF4136bbc96AaCC06a",
+        "feeBearerRole": "SENDER_EOA",
+        "attributionClass": "SPONSOR_DECLINED_ON_CHAIN",
+        "gasUsed": "28612",
+        "effectiveGasPriceWei": "1000000000",
+        "feeOwedWei": "28612000000000",
+        "senderBalanceBeforeWei": "19950020000000000",
+        "senderBalanceAfterWei": "19921408000000000",
+        "senderBalanceDecreaseWei": "28612000000000",
+        "senderPaidGasWei": "28612000000000",
+        "vaultLockedBeforeWei": "409992532521000000000",
+        "vaultLockedAfterWei": "409992532521000000000",
+        "vaultBlockDebitWei": "0",
+        "senderQuotaBeforeWei": "0",
+        "senderQuotaAfterWei": "0",
+        "senderQuotaDeltaWei": "0",
+        "payerLogCount": 0,
+        "bodyLogCount": 0,
+        "authorizationLogs": [],
+        "reconciled": true,
+        "explanation": "Sponsor 0xfa219F1493D5ee63cEbC266327E40F0A299D431B DECLINED 0x53 tx on-chain (status=0, 0 payer auth logs, sender quota unchanged). Per Atlantic v0.19.0 rules, sender EOA 0x564B4d3B9c2B3C1D67e055EF4136bbc96AaCC06a paid 0.000028612 PROS gas directly."
+      },
+      "passed": true
+    },
+    {
+      "id": "B5_CONTROL_ACCOUNT_B",
+      "description": "Account B clean sponsored control tx (arg=9): proves reserved quota remains intact.",
+      "actor": "Account B",
+      "preflight": {
+        "verdict": "WARN",
+        "sender": "0x6342386A8B6e9D205885344c23c5411F2Afc4490",
+        "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "payerKind": "CONTRACT",
+        "intrinsicGas": "21204",
+        "willPayEstimatedGas": "47732",
+        "bodyEstimatedGas": "29022",
+        "recommendedGasLimit": "92104",
+        "vault": {
+          "registryAddress": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+          "registryPaused": false,
+          "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+          "lockedBalance": "409992532521000000000",
+          "maxGasPriceWei": "20000000000",
+          "withdrawPendingAmount": "0",
+          "withdrawUnlockTime": "0",
+          "blockTag": "latest"
+        },
+        "policyPreview": {
+          "decisionCode": 0,
+          "decisionName": "Approved",
+          "approved": true,
+          "reserveWei": "150000000000000",
+          "remainingWei": "9850000000000000"
+        },
+        "checks": [
+          {
+            "code": "STRUCTURAL_VALID",
+            "severity": "PASS",
+            "message": "0x53 transaction fields satisfy uint64/uint256/payer constraints."
+          },
+          {
+            "code": "CHAIN_ID_OK",
+            "severity": "PASS",
+            "message": "Chain ID matches Atlantic Testnet (688689)."
+          },
+          {
+            "code": "NONCE_OK",
+            "severity": "PASS",
+            "message": "Sender nonce (2) matches on-chain state."
+          },
+          {
+            "code": "SENDER_ACTIVATED",
+            "severity": "PASS",
+            "message": "Sender account is activated on-chain (nonce=2, balance=0.019979 PHRS)."
+          },
+          {
+            "code": "SENDER_VALUE_BALANCE_OK",
+            "severity": "PASS",
+            "message": "Sender balance covers msg.value (0 PHRS)."
+          },
+          {
+            "code": "FEE_FLOOR_OK",
+            "severity": "PASS",
+            "message": "maxFeePerGas (1000000000) >= baseFeePerGas (1000000000) and >= maxPriorityFeePerGas (0)."
+          },
+          {
+            "code": "INTRINSIC_GAS_OK",
+            "severity": "PASS",
+            "message": "gasLimit (150000) covers intrinsic gas (21204)."
+          },
+          {
+            "code": "VAULT_FUNDED",
+            "severity": "PASS",
+            "message": "SponsorRegistry vault locked balance is 409.992532521 PHRS with 0 pending withdrawals.",
+            "details": {
+              "lockedBalanceWei": "409992532521000000000"
+            }
+          },
+          {
+            "code": "VAULT_LOW_HEADROOM",
+            "severity": "WARN",
+            "message": "Vault headroom ratio (1.02x) is below warning threshold (1.25x)."
+          },
+          {
+            "code": "POLICY_PREVIEW_APPROVED",
+            "severity": "PASS",
+            "message": "Sponsor checkPayment() => Approved (reserve=0.00015 PROS, available=0.00985 PROS).",
+            "details": {
+              "decision": "Approved",
+              "reserveWei": "150000000000000",
+              "remainingWei": "9850000000000000"
+            }
+          },
+          {
+            "code": "WILL_PAY_APPROVED",
+            "severity": "PASS",
+            "message": "Contract payer willPay(PaymentContext) returned canonical true (0x...01).",
+            "details": {
+              "willPayEstimatedGas": "47732"
+            }
+          },
+          {
+            "code": "BODY_SIMULATION_OK",
+            "severity": "PASS",
+            "message": "Target execution body succeeded in eth_call simulation."
+          },
+          {
+            "code": "GAS_SIZING_OK",
+            "severity": "PASS",
+            "message": "gasLimit (150000) safely covers estimated total execution (76754; recommended 92104)."
+          }
+        ],
+        "protocolNote": "Preflight checks reduce avoidable failures before broadcast, but do not alter the Pharos protocol rule that any included 0x53 application revert still consumes sponsor quota and charges gas to the payer."
+      },
+      "rpcAccepted": true,
+      "txHash": "0x23e1f634a559edea715d0e5c3b638b22349c2cf61f3332a62331b857e6ecc6d2",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x23e1f634a559edea715d0e5c3b638b22349c2cf61f3332a62331b857e6ecc6d2",
+      "audit": {
+        "txHash": "0x23e1f634a559edea715d0e5c3b638b22349c2cf61f3332a62331b857e6ecc6d2",
+        "txType": "0x53",
+        "isSponsored0x53": true,
+        "status": 1,
+        "blockNumber": "34588838",
+        "transactionIndex": 0,
+        "sender": "0x6342386A8B6e9D205885344c23c5411F2Afc4490",
+        "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+        "valueWei": "0",
+        "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "feeBearer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "feeBearerRole": "SPONSOR_VAULT",
+        "attributionClass": "SPONSORED_SUCCESS",
+        "gasUsed": "34266",
+        "effectiveGasPriceWei": "1000000000",
+        "feeOwedWei": "34266000000000",
+        "senderBalanceBeforeWei": "19979000000000000",
+        "senderBalanceAfterWei": "19979000000000000",
+        "senderBalanceDecreaseWei": "0",
+        "senderPaidGasWei": "0",
+        "vaultLockedBeforeWei": "409992532521000000000",
+        "vaultLockedAfterWei": "409992498255000000000",
+        "vaultBlockDebitWei": "34266000000000",
+        "senderQuotaBeforeWei": "9850000000000000",
+        "senderQuotaAfterWei": "9700000000000000",
+        "senderQuotaDeltaWei": "150000000000000",
+        "payerLogCount": 1,
+        "bodyLogCount": 0,
+        "authorizationLogs": [
+          {
+            "contract": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+            "logIndex": 0,
+            "kind": "CHALLENGE_QUOTA_RESERVED",
+            "sender": "0x6342386A8B6e9D205885344c23c5411F2Afc4490",
+            "nonce": "2",
+            "reservedCostWei": "150000000000000",
+            "remainingAllowanceWei": "9700000000000000",
+            "topic0": "0x4efe7c07b1c032b2c32c584cfba83ea44201aebdfc312825258a9961cceba599"
+          }
+        ],
+        "reconciled": true,
+        "explanation": "Sponsored 0x53 tx SUCCEEDED. Fee (0.000034266 PROS) charged to payer vault 0xfa219F1493D5ee63cEbC266327E40F0A299D431B, sender ordinary EOA paid 0 PROS gas. Exact block-level vault debit matched feeOwed (0.000034266 PROS)."
+      },
+      "passed": true
+    }
+  ],
+  "blockSettlements": [
+    {
+      "blockNumber": "34588801",
+      "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+      "txCountInAudit": 1,
+      "totalOwedWei": "34266000000000",
+      "vaultPrevWei": "409992601020000000000",
+      "vaultAfterWei": "409992566754000000000",
+      "observedVaultDebitWei": "34266000000000",
+      "exactBlockMatch": true,
+      "note": "Exact match: 1 audited 0x53 tx(s) account for 100% of block 34588801 vault settlement."
+    },
+    {
+      "blockNumber": "34588812",
+      "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+      "txCountInAudit": 1,
+      "totalOwedWei": "34233000000000",
+      "vaultPrevWei": "409992566754000000000",
+      "vaultAfterWei": "409992532521000000000",
+      "observedVaultDebitWei": "34233000000000",
+      "exactBlockMatch": true,
+      "note": "Exact match: 1 audited 0x53 tx(s) account for 100% of block 34588812 vault settlement."
+    },
+    {
+      "blockNumber": "34588838",
+      "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+      "txCountInAudit": 1,
+      "totalOwedWei": "34266000000000",
+      "vaultPrevWei": "409992532521000000000",
+      "vaultAfterWei": "409992498255000000000",
+      "observedVaultDebitWei": "34266000000000",
+      "exactBlockMatch": true,
+      "note": "Exact match: 1 audited 0x53 tx(s) account for 100% of block 34588838 vault settlement."
+    }
+  ],
+  "snapshotAfter": {
+    "capturedAt": "2026-12-13T23:00:01.132Z",
+    "label": "boundary_b_after",
+    "chainId": "688689",
+    "blockNumber": "34588842",
+    "baseFeePerGasWei": "1000000000",
+    "sponsors": [
+      {
+        "label": "WarmupSponsor (FaucetSponsor)",
+        "sponsor": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+        "kind": "CONTRACT",
+        "vault": {
+          "registryAddress": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+          "registryPaused": false,
+          "payer": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+          "lockedBalance": "999953602526000000000",
+          "maxGasPriceWei": "20000000000",
+          "withdrawPendingAmount": "0",
+          "withdrawUnlockTime": "0",
+          "blockTag": "latest"
+        },
+        "erc165": {
+          "hasCode": true,
+          "erc165Supported": false,
+          "invalidIdRejected": false,
+          "isponsorSupported": false,
+          "compliant": false,
+          "details": [
+            "Probe 1 supportsInterface(0x01ffc9a7) == true: FAIL (execution reverted: )",
+            "Probe 2 supportsInterface(0xffffffff) == false: FAIL (execution reverted: )",
+            "Probe 3 supportsInterface(0x1e0cf379) == true: FAIL (execution reverted: )"
+          ]
+        },
+        "status": "HEALTHY",
+        "alerts": [
+          "Contract sponsor does not pass all 3 SponsorRegistry ERC-165 probes (new top-ups require ERC-165 compliance under the Pharos 0x53 EIP)."
+        ]
+      },
+      {
+        "label": "ChallengeSponsor (Step 2)",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "kind": "CONTRACT",
+        "vault": {
+          "registryAddress": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+          "registryPaused": false,
+          "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+          "lockedBalance": "409992498255000000000",
+          "maxGasPriceWei": "20000000000",
+          "withdrawPendingAmount": "0",
+          "withdrawUnlockTime": "0",
+          "blockTag": "latest"
+        },
+        "erc165": {
+          "hasCode": true,
+          "erc165Supported": false,
+          "invalidIdRejected": false,
+          "isponsorSupported": false,
+          "compliant": false,
+          "details": [
+            "Probe 1 supportsInterface(0x01ffc9a7) == true: FAIL (execution reverted: )",
+            "Probe 2 supportsInterface(0xffffffff) == false: FAIL (execution reverted: )",
+            "Probe 3 supportsInterface(0x1e0cf379) == true: FAIL (execution reverted: )"
+          ]
+        },
+        "status": "HEALTHY",
+        "alerts": [
+          "Contract sponsor does not pass all 3 SponsorRegistry ERC-165 probes (new top-ups require ERC-165 compliance under the Pharos 0x53 EIP)."
+        ]
+      }
+    ],
+    "accounts": [
+      {
+        "label": "Account A",
+        "address": "0xC8ADc73c066E6Ae4A43fB317CA64e9D6a4C9e7a9",
+        "balanceWei": "19886753000000000",
+        "balancePhrs": "0.019886753",
+        "nonce": "6",
+        "codeSizeBytes": 0,
+        "quotas": {
+          "WarmupSponsor (FaucetSponsor)": null,
+          "ChallengeSponsor (Step 2)": {
+            "method": "remainingBudgetWei",
+            "value": "19500000000000000"
+          }
+        }
+      },
+      {
+        "label": "Account B",
+        "address": "0x6342386A8B6e9D205885344c23c5411F2Afc4490",
+        "balanceWei": "19979000000000000",
+        "balancePhrs": "0.019979",
+        "nonce": "3",
+        "codeSizeBytes": 0,
+        "quotas": {
+          "WarmupSponsor (FaucetSponsor)": null,
+          "ChallengeSponsor (Step 2)": {
+            "method": "remainingBudgetWei",
+            "value": "9700000000000000"
+          }
+        }
+      },
+      {
+        "label": "Account C",
+        "address": "0x564B4d3B9c2B3C1D67e055EF4136bbc96AaCC06a",
+        "balanceWei": "19921408000000000",
+        "balancePhrs": "0.019921408",
+        "nonce": "3",
+        "codeSizeBytes": 0,
+        "quotas": {
+          "WarmupSponsor (FaucetSponsor)": null,
+          "ChallengeSponsor (Step 2)": {
+            "method": "remainingBudgetWei",
+            "value": "0"
+          }
+        }
+      }
+    ]
+  },
+  "allPassed": true
+}

@@ -1,5 +1,5 @@
 import { decodeErrorResult, formatEther, parseAbi, size, type Address, type Hex } from "viem";
-import type { PharosRpcClientLike, VaultState } from "./rpc.js";
+import type { ChallengePolicyPreview, PharosRpcClientLike, VaultState } from "./rpc.js";
 import {
   UINT256_MAX,
   buildPaymentContext,
@@ -44,6 +44,7 @@ export interface PreflightReport {
   bodyEstimatedGas?: bigint;
   recommendedGasLimit?: bigint;
   vault?: VaultState;
+  policyPreview?: ChallengePolicyPreview;
   checks: GuardCheck[];
   protocolNote: string;
 }
@@ -52,6 +53,7 @@ const STANDARD_ERRORS_ABI = parseAbi([
   "error Error(string)",
   "error Panic(uint256)",
   "error ZeroNotAllowed()",
+  "error ZeroInput()",
 ]);
 
 export function decodeRevertReason(errorData?: Hex, fallbackMessage?: string): string {
@@ -271,17 +273,18 @@ export async function runPreflightGuard(
     );
   }
 
-  if (options.payerMaxGasPrice !== undefined) {
-    if (tx.maxFeePerGas > options.payerMaxGasPrice) {
+  const effectivePayerMaxGasPrice = options.payerMaxGasPrice ?? vault.maxGasPriceWei;
+  if (effectivePayerMaxGasPrice !== undefined && effectivePayerMaxGasPrice > 0n) {
+    if (tx.maxFeePerGas > effectivePayerMaxGasPrice) {
       push(
         "MAX_FEE_EXCEEDS_PAYER_CAP",
         "BLOCK",
-        `tx.maxFeePerGas (${tx.maxFeePerGas}) exceeds vault max_gasprice (${options.payerMaxGasPrice}).`
+        `tx.maxFeePerGas (${tx.maxFeePerGas}) exceeds vault max_gasprice (${effectivePayerMaxGasPrice}).`
       );
     }
     const M = options.blockMaxTxCount ?? 1_000n;
-    const G = options.blockMaxGasLimit ?? 30_000_000n;
-    const waterLevel = computeWaterLevel(M, G, options.payerMaxGasPrice);
+    const G = options.blockMaxGasLimit ?? 20_000_000n;
+    const waterLevel = computeWaterLevel(M, G, effectivePayerMaxGasPrice);
     if (waterLevel > 0n && vault.lockedBalance < waterLevel) {
       push(
         "VAULT_BELOW_WATER_LEVEL",
@@ -301,8 +304,9 @@ export async function runPreflightGuard(
     }
   }
 
-  // 4. Payer authorization check (EOA vs Contract willPay)
+  // 4. Payer authorization check (EOA vs Contract willPay + optional ChallengeSponsor checkPayment)
   let willPayEstimatedGas: bigint | undefined;
+  let policyPreview: ChallengePolicyPreview | undefined;
   if (payerKind === "EOA") {
     try {
       const recoveredPayer = await recoverEoaPayer(tx, sender);
@@ -324,7 +328,31 @@ export async function runPreflightGuard(
     }
   } else {
     const ctx = buildPaymentContext(tx, sender);
-    const sim = await rpc.simulateWillPay(tx.payer, ctx, "latest");
+    const [sim, preview, contractGasCap] = await Promise.all([
+      rpc.simulateWillPay(tx.payer, ctx, "latest"),
+      rpc.tryCheckChallengePayment ? rpc.tryCheckChallengePayment(tx.payer, ctx, "latest") : Promise.resolve(null),
+      rpc.tryReadMaxGasLimitPerTx ? rpc.tryReadMaxGasLimitPerTx(tx.payer, "latest") : Promise.resolve(null),
+    ]);
+    if (preview) {
+      policyPreview = preview;
+      push(
+        preview.approved ? "POLICY_PREVIEW_APPROVED" : `POLICY_PREVIEW_${preview.decisionName.toUpperCase()}`,
+        preview.approved ? "PASS" : "BLOCK",
+        `Sponsor checkPayment() => ${preview.decisionName} (reserve=${formatEther(preview.reserveWei)} PROS, available=${formatEther(preview.remainingWei)} PROS).`,
+        {
+          decision: preview.decisionName,
+          reserveWei: preview.reserveWei.toString(),
+          remainingWei: preview.remainingWei.toString(),
+        }
+      );
+    }
+    if (contractGasCap !== null && tx.gasLimit > contractGasCap) {
+      push(
+        "GAS_LIMIT_EXCEEDS_SPONSOR_CAP",
+        "BLOCK",
+        `gasLimit (${tx.gasLimit}) exceeds sponsor maxGasLimitPerTx (${contractGasCap}).`
+      );
+    }
     willPayEstimatedGas = sim.estimatedGas;
     if (!sim.call.ok) {
       const reason = decodeRevertReason(sim.call.errorData, sim.call.errorMessage);
@@ -344,7 +372,9 @@ export async function runPreflightGuard(
       push(
         "WILL_PAY_REJECTED",
         "BLOCK",
-        `Contract payer willPay(PaymentContext) returned false (policy rejected sender/target/selector/quota/gas/payerData).`
+        policyPreview
+          ? `Contract payer willPay(PaymentContext) returned false (checkPayment reason: ${policyPreview.decisionName}).`
+          : `Contract payer willPay(PaymentContext) returned false (policy rejected sender/target/selector/quota/gas/payerData).`
       );
     } else {
       push(
@@ -438,7 +468,8 @@ export async function runPreflightGuard(
     vault,
     willPayEstimatedGas,
     bodyEstimatedGas,
-    recommendedGasLimit
+    recommendedGasLimit,
+    policyPreview
   );
 }
 
@@ -451,7 +482,8 @@ function finalizeReport(
   vault?: VaultState,
   willPayEstimatedGas?: bigint,
   bodyEstimatedGas?: bigint,
-  recommendedGasLimit?: bigint
+  recommendedGasLimit?: bigint,
+  policyPreview?: ChallengePolicyPreview
 ): PreflightReport {
   let verdict: CheckSeverity = "PASS";
   if (checks.some((c) => c.severity === "BLOCK")) {
@@ -470,6 +502,7 @@ function finalizeReport(
     bodyEstimatedGas,
     recommendedGasLimit,
     vault,
+    policyPreview,
     checks,
     protocolNote:
       "Preflight checks reduce avoidable failures before broadcast, but do not alter the Pharos protocol rule that any included 0x53 application revert still consumes sponsor quota and charges gas to the payer.",

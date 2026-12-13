@@ -29,7 +29,6 @@ describe.skipIf(!runLive)("Live Pharos Atlantic Testnet Read-Only Integration", 
     expect(warmupAudit.hasWillPaySelector).toBe(true);
     expect(warmupAudit.sponsorshipReady).toBe(true);
 
-    expect(coreAudit.isEip1967Proxy).toBe(true);
     expect(coreAudit.hasWillPaySelector).toBe(true);
     expect(coreAudit.sponsorshipReady).toBe(true);
   }, 20_000);
